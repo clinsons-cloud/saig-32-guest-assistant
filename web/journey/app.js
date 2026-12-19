@@ -31,8 +31,7 @@ const chip=(a,h,on=false)=>`<button type="button" class="chip" aria-pressed="${!
 const primary=(a,title)=>btn(a,title,'btn ink');
 const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
 const credits=()=>`<p class="tiny">${link(assets+'sources.html',T('credits'))}</p>`;
-const hotelLine='tel:+862759325588';
-const phone=()=>`<a class="btn callLink" href="${hotelLine}">${bi('phone')}${T('reception')}</a><p class="tiny">${T('phoneNote')} · +86 27 5932 5588</p>`;
+const serverButton=()=>btn('service',bi('bell')+T('deskLink'),'btn callLink');
 const picture=(img,cls='photo')=>img?`<img class="${cls}" src="${assets}${img}.jpg" alt="">`:'';
 const pick=(id,opts,sel,label)=>`<label class="pick">${label}<select name="${id}" aria-label="${label}">${opts.map(([v,h])=>`<option value="${v}" ${sel===v?'selected':''}>${h}</option>`).join('')}</select></label>`;
 const options=keys=>keys.map(k=>[k,T(k||'optional')]);
@@ -112,12 +111,12 @@ function dock(){
     label=T(c.state);action='service';
     line=(c.handoff?T('handed')+' · ':'')+T(c.station);
   }else if(!team.length){
-    action='phone';
+    action='staff';
   }else if(choose){action='service'}
   else if(arrived){line=T('arrived')+' · '+T('rinAgain')}
-  const control=action==='phone'?`<div class="offlineCall">
+  const control=action==='staff'?`<div class="offlineCall">
     <button type="button" disabled>${bi('bell')}${T('call')}</button>
-    <a href="${hotelLine}" title="${T('phoneNote')}">${bi('phone')}${T('deskLink')}</a></div>`:
+    <a href="#service" data-a="service">${bi('bell')}${T('deskLink')}</a></div>`:
     `<button type="button" class="bh-bell__btn" data-a="${action}">${bi('bell')}
     <span aria-live="polite"><b>${label}</b>${line}</span>${desk?`<span class="bh-bell__seat" style="flex:none">${desk}</span>`:''}</button>`;
   const html=`<div class="bh"><div class="bh-bell">${teamLine()}${choose?seatChoice():''}${control}</div></div>
@@ -143,7 +142,7 @@ function service(){
       !stale&&lastRefresh?`<p>${T('noStaff')}</p>`:''}
     ${c?.ticket?`<p class="eyebrow">#${c.ticket}　${T(c.state)} · ${T(c.station)}</p>`:''}
     ${step>=0?`<ol class="progress">${['wait','seen','accepted','arrived'].map((x,i)=>`<li class="${step>=i?'reached':''}">${step>=i?'✓ ':''}${T(x)}</li>`).join('')}</ol>`:''}
-    <div class="btns">${active?btn('cancel',T('stopCall')):desk&&team.length?primary('ring',T('call')):''}${phone()}</div>${demo?.staffButton()||''}</div>`;
+    <div class="btns">${active?btn('cancel',T('stopCall')):desk&&team.length?primary('ring',T('call')):''}</div>${demo?.staffButton()||''}</div>`;
 }
 // OpenDesign E: hotel first, then the guest's saved plan and companion search.
 const stayIcons={
@@ -152,7 +151,6 @@ const stayIcons={
   hours:'<svg class="be-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 11h2a2.500 2.500 0 0 1 0 5h-2.500M8 7c-1-1.500 1-2 0-3.500M12 7c-1-1.500 1-2 0-3.500"/></svg>',
   luggage:'<svg class="be-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M9 8V4h6v4M9.500 11.500v4M14.500 11.500v4M8 19v2M16 19v2"/></svg>',
   faq:'<svg class="be-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/></svg>',
-  phone:'<svg class="be-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h3l1.500 4.500-2 2c1 2.500 3 4.500 5.500 5.500l2-2 4.500 1.500v3c0 1.500-1 2.500-2.500 2.500C10.500 20 4 13.500 3.500 6c0-1.500 1-2.500 2.500-2.500z"/></svg>',
   chevron:'<svg class="be-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
 };
 function stayHome(){
@@ -171,7 +169,7 @@ function stayHome(){
       </div>
       <div class="be-hotel__more">
         <button class="be-more" type="button" data-a="faq" aria-expanded="${!!faqGroup}" aria-controls="hotelQuestions">${stayIcons.faq}<span>${T('faq')}</span>${ic('ch')}</button>
-        <a class="be-more be-more--desk" href="${hotelLine}" title="${T('phoneNote')}">${stayIcons.phone}<span>${T('deskLink')}</span></a>
+        <button type="button" class="be-more be-more--desk" data-a="service">${bi('bell')}<span>${T('deskLink')}</span></button>
       </div>
       <div id="hotelQuestions" ${faqGroup?'':'hidden'}>${faqGroup?faq():''}</div>
     </div>
@@ -325,7 +323,7 @@ function count(kind){
   if(user&&info.desk)guest(user,'interest',{kind}).catch(()=>{});
 }
 function profileForm(intent='people'){
-  if(!info.desk)return panel(T('peopleLine'),`<p>${T('guestNo')}</p>${phone()}`);
+  if(!info.desk)return panel(T('peopleLine'),`<p>${T('guestNo')}</p>${serverButton()}`);
   const draftProfile=profile()||{region:demo?'DE':'',party:'family',language:desired()};
   panel(T('peopleLine'),`<form id="consentForm" data-intent="${intent}">
     <div class="pair">${pick('region',options(nations),draftProfile.region,T('origin'))}
@@ -471,7 +469,7 @@ function fact(k){
   return `<article class="fact"><p>${esc(item.texts[lang][1])}</p><p class="tiny">${T('source')} · ${source}</p>
     ${kind?btn('card:'+kind,T(kind+'Card'),'text'):''}
     ${['travel','museum'].includes(k)?btn('go:people',T('peopleLine'),'text'):''}
-    ${['front','arrival','departure','bill','wake'].includes(k)?phone():''}</article>`;
+    ${['front','arrival','departure','bill','wake'].includes(k)?serverButton():''}</article>`;
 }
 function faq(){
   const groups=['stay','meal','facility','transport','near','story','together'];
@@ -507,7 +505,7 @@ function story(){
 async function ask(text,forced){
   if(!text&&!forced)return showQuestions('stay');
   $('#q').value='';
-  if(!forced&&sensitive(text))return panel(T('askTitle'),`<p>${T('blocked')}</p>${phone()}`);
+  if(!forced&&sensitive(text))return panel(T('askTitle'),`<p>${T('blocked')}</p>${serverButton()}`);
   // The hours modifier is meaningful only with its breakfast topic.
   const topics=forced==='hours'?['breakfast','hours']:forced?[forced]:topicIds(text,book.topics);
   if(!forced&&/旅伴|结伴|伴遊|同行|拼车|拼車|小朋友|拼讲解|拼講解|夾導賞|同路|playmate|travel together|mitreis|spielkamerad|동행/i.test(text))return go('trip','people');
@@ -521,8 +519,7 @@ async function ask(text,forced){
   panel(T('askTitle'),`<div class="quote">${esc(forced?book.facts[forced].texts[lang][0]:text)}</div>
     ${result.ids.length?result.ids.map(fact).join(''):`<p>${T('sorry')}</p>`}
     ${result.ids.length&&result.source!=='model'?`<p class="tiny">${T('offline')}</p>`:''}
-    ${!result.ids.some(k=>['front','arrival','departure','bill','wake'].includes(k))?phone():''}
-    ${btn('service',T('team'),'btn txt')}`);
+    ${!result.ids.some(k=>['front','arrival','departure','bill','wake'].includes(k))?serverButton():''}`);
   if(demo)await demo.getReport();
 }
 

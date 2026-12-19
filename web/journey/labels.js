@@ -79,7 +79,8 @@ pickSeat|我坐在|My table|Mein Tisch|내 자리|我坐喺
 chooseSeat|选座位查看谁最近|Choose your table to find the nearest server|Tisch für die nächste Bedienung wählen|자리를 선택해 가까운 직원을 확인하세요|揀座位睇吓邊位最近
 changeSeat|更换座位|Change table|Tisch wechseln|자리 변경|轉位
 checking|正在查看当班人员|Checking who’s on duty|Dienstplan wird geladen|근무 직원 확인 중|查緊當值職員
-offlineTeam|暂时无人接单，可联系前台|Reception can help for now|Bitte die Rezeption anrufen|프런트로 연락해 주세요|暫時冇人接單，可聯絡前台
+offlineTeam|请向身边的服务员示意|Wave to a nearby server|Winken Sie dem Service zu|가까운 직원에게 손을 들어 주세요|向身邊嘅服務員招手
+noStaff|请向身边的服务员示意|Wave to a nearby server|Winken Sie dem Service zu|가까운 직원에게 손을 들어 주세요|向身邊嘅服務員招手
 alreadyCalled|这桌已有人呼叫，请稍候|Someone at this table has already called|An diesem Tisch wurde schon gerufen|이 테이블은 이미 호출했어요|呢枱已經叫咗人，請稍等
 invalid_qr|可在下方直接选择座位|Choose your table below|Bitte unten den Tisch wählen|아래에서 자리를 선택하세요|可以直接喺下面揀座位
 expired|座位已过期，请在下方选座|Select your table below to continue|Bitte unten den Tisch wählen|아래에서 자리를 선택하세요|請喺下面揀座位
@@ -90,7 +91,7 @@ quick_arrival|几点入住|Check-in|Check-in|체크인|幾點入住
 quick_departure|几点退房|Check-out|Check-out|체크아웃|幾點退房
 quick_hours|早餐时间|Breakfast|Frühstück|조식 시간|早餐時間
 quick_luggage|行李寄存|Bag storage|Gepäck|짐 보관|寄存行李
-deskLink|联系前台|Call reception|Rezeption|프런트 연결|聯絡前台
+deskLink|服务员|Server|Bedienung|직원|服務員
 navCards|双语卡|Phrases|Karten|회화 카드|雙語卡
 navStory|巴公往事|History|Historie|건물 이야기|巴公往事
 sampleFamily|德国 · 亲子家庭|German family|Deutsche Familie|독일인 가족|德國 · 親子家庭
