@@ -27,6 +27,30 @@ body:not(.rehearsal) aside{display:none}
 .bh-bell__btn{padding:7px 16px;min-height:56px}
 .bh-bell__btn>span b{font-size:17px}
 .bh-bell .bh-bell__btn>span{font-size:13px}
+.offlineCall{display:flex;align-items:stretch;padding:3px 12px 9px;gap:8px}
+.offlineCall button,.offlineCall a{display:flex;flex:1;align-items:center;justify-content:center;gap:7px;text-align:center;font-weight:600;line-height:1.25;font-size:14px;min-height:44px;padding:5px 6px;border-radius:12px}
+.offlineCall button:disabled{background:var(--sunk);color:var(--muted);opacity:1;cursor:default}
+.bh .offlineCall a{background:var(--accent);color:var(--on-accent);text-decoration:none}
+.bh .offlineCall .bh-ic{width:19px;height:19px}
+.bh .offlineCall a:hover{background:var(--accent-press)}
+.seatChoice,.seatSummary{display:flex;align-items:center;gap:7px;font-size:14px}
+.seatChoice{padding:4px 12px 8px}
+.seatOption{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--border);border-radius:10px;min-height:38px;line-height:1.25;cursor:pointer}
+.seatChoice .seatOption{flex:1;padding:4px 6px}
+.seatSummary .seatOption{margin-inline-start:auto;padding:5px 11px}
+.seatChoice b{white-space:nowrap}
+.dock .faces .bh-ic{width:26px;height:26px;margin:0}
+.dock .peopleBar{color:var(--fg);text-align:left;padding-block:4px}
+.dock .peopleBar small{margin-top:3px}
+.dock .faces span{width:31px}
+.dock .faces span+span{margin-left:-12px}
+.dock .faces{align-self:center}
+@media(max-width:370px){
+  .dock .faces span{width:26px}
+  .dock .peopleBar{gap:6px}
+  .seatChoice{font-size:13px;gap:4px;padding-inline:8px}
+  .dock .bh-bell__btn{gap:8px;padding-inline:12px}
+}
 .peopleBar{display:flex;width:100%;padding:0 15px;gap:12px;align-items:center;background:var(--ochre);line-height:1.2;min-height:46px}
 .peopleBar>span:nth-child(2){font-size:14px;font-weight:650;flex:1}
 .peopleBar small{display:block;font-size:12px;font-weight:450}

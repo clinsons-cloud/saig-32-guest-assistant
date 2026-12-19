@@ -45,7 +45,26 @@ let filter={region:'',party:'',kind:'',match:false,spoken:false};
 const now=()=>info.now||Math.floor(Date.now()/1000);
 const day=d=>T(d?'nextDay':'today');
 const when=r=>day(dayIndex(r.departure)-dayIndex(now()));
-const where=()=>info.desk==='A08'?'window':'inside';
+// A public sign can preselect a service location. It never grants a visit.
+const seats=new Map([['A08','window'],['B03','inside']]);
+const initialSeat=history.state?.serviceSeat??params.get('seat');
+let seat=seats.has(initialSeat)?initialSeat:'';
+const place=()=>info.desk||seat;
+const where=()=>seats.get(place());
+function receipt(){
+  let value=get('receipt');
+  if(!/^[a-f0-9]{32}$/.test(value||'')){
+    value=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+    put('receipt',value);
+  }
+  return value;
+}
+async function staffInfo(action='team'){
+  const ticket=action==='team'?0:info.call?.ticket||0;
+  const token=action==='team'?get('receipt'):receipt();
+  const result=await api('nearby',{action,desk:seat,ticket},token);
+  return {...info,...result,desk:''};
+}
 const profile=()=>info.profile;
 const my=()=>info.routes.filter(r=>r.own||['pending','accepted','declined','closed'].includes(r.status));
 const inCall=()=>['pending','seen','accepted'].includes(info.call?.state);
@@ -69,22 +88,39 @@ function top(){
     ${btn('langs',short[lang],'tool')}<button data-a="theme" class="tool" aria-label="${T('theme')}">${ic(get('theme')==='dark'?'sun':'moon')}</button>`;
   $('#q').value=q;
 }
+function seatChoice(){
+  return `<div class="seatChoice"><span>${T('pickSeat')}</span>${[...seats].map(([n,k])=>
+    btn('seat:'+n,`${T(k)} <b>${n}</b>`,'seatOption')).join('')}</div>`;
+}
 function teamLine(){
+  if(stale||!lastRefresh)return '';
   const team=homeCrew();
-  if(!team.length)return '';
-  const c=info.call;
-  return `<button type="button" data-a="service" class="peopleBar"><span class="faces">${team.map(k=>`<span data-state="${k===c?.station&&inCall()?'coming':'near'}">${crewArt(k)}</span>`).join('')}</span>
-    <span>${T('online',team.length)}<small>${T(team[0])} · ${T('first')}</small></span>${ic('ch')}</button>`;
+  const faces=team.map(k=>`<span>${crewArt(k)}</span>`).join('');
+  return `<button type="button" data-a="service" class="peopleBar">
+    <span class="faces">${faces||bi('bell')}</span>
+    <span>${T('onDuty',team.length)}<small>${team.length?team.map(k=>T(k)).join(' · '):[place(),T('offlineTeam')].filter(Boolean).join(' · ')}</small></span>
+    ${ic('ch')}</button>`;
 }
 function dock(){
-  const active=inCall(),c=info.call,desk=info.desk;
-  const justArrived=c?.state==='arrived'&&now()-c.changed<60;
-  let label=stale?T('network'):active?T(c.state):justArrived?T('arrived'):desk?T('call'):T('tableService');
-  const line= !desk?T('tableHint'):stale?T('retry'):active?(c.station==='waiting'?T('waiting'):(c.handoff?T('handed')+' · ':'')+T(c.station)):
-    justArrived?T('rinAgain'):!homeCrew().length?T('waiting'):T('atTable')+' · '+T(where());
-  const html=`<div class="bh"><div class="bh-bell">${teamLine()}
-    <button type="button" class="bh-bell__btn" data-a="${stale?'retry':desk&&!active?'ring':'service'}" aria-live="polite">
-    ${bi('bell')}<span><b>${label}</b>${line}</span><span class="bh-bell__seat" style="flex:none">${desk}</span></button></div></div>
+  const active=inCall(),c=info.call,desk=place(),team=homeCrew();
+  const arrived=c?.state==='arrived'&&now()-c.changed<60;
+  const choose=!desk&&team.length>0;
+  let label=T('call'),line=desk&&team.length?T('nearest',T(team[0])):T('chooseSeat'),action='ring';
+  if(stale){label=T('retry');line=T('network');action='retry'}
+  else if(!lastRefresh){label=T('checking');line='';action='service'}
+  else if(active){
+    label=T(c.state);action='service';
+    line=(c.handoff?T('handed')+' · ':'')+T(c.station);
+  }else if(!team.length){
+    action='phone';
+  }else if(choose){action='service'}
+  else if(arrived){line=T('arrived')+' · '+T('rinAgain')}
+  const control=action==='phone'?`<div class="offlineCall">
+    <button type="button" disabled>${bi('bell')}${T('call')}</button>
+    <a href="${hotelLine}" title="${T('phoneNote')}">${bi('phone')}${T('deskLink')}</a></div>`:
+    `<button type="button" class="bh-bell__btn" data-a="${action}">${bi('bell')}
+    <span aria-live="polite"><b>${label}</b>${line}</span>${desk?`<span class="bh-bell__seat" style="flex:none">${desk}</span>`:''}</button>`;
+  const html=`<div class="bh"><div class="bh-bell">${teamLine()}${choose?seatChoice():''}${control}</div></div>
     <nav class="nav">${tabs.map(([id,k,i])=>`<button data-a="go:${id}" ${tab===id?'aria-current="page"':''}>${ic(i)}<span>${T(k)}</span></button>`).join('')}</nav>`;
   paint($('.dock'),html);
   measure();
@@ -97,12 +133,17 @@ function paint(node,html){
 function service(){
   const c=info.call,active=inCall(),team=homeCrew();
   const step=['pending','seen','accepted','arrived'].indexOf(c?.state);
-  return `<div class="bh">${info.desk?`<p>${T('floor')} · ${T(where())} <b>${info.desk}</b></p>`:`<p>${T('guestNo')}</p>`}
-    ${team.length?`<div class="teamGrid">${team.map((k,i)=>`<div data-state="${active&&k===c.station?'coming':'near'}">${crewArt(k)}<b>${T(k)}</b><small>${active&&k===c.station?T(c.state):T(i?'backup':'first')}</small></div>`).join('')}</div>`:''}
-    ${stale?btn('retry',T('network')+' · '+T('retry')):!team.length&&info.desk?`<p>${T('noStaff')}</p>`:''}
+  const desk=place();
+  return `<div class="bh">
+    ${desk?`<p class="seatSummary">${T('atTable')} · ${T(where())} <b>${desk}</b>
+    ${!info.desk&&!active?btn('seat:',T('changeSeat'),'seatOption'):''}</p>`:seatChoice()}
+    ${stale?btn('retry',T('network')+' · '+T('retry')):!lastRefresh?`<p>${T('checking')}</p>`:
+      `<p>${T('onDuty',team.length)}${desk&&team.length?' · '+T('byArea'):''}</p>`}
+    ${team.length?`<div class="teamGrid">${team.map((k,i)=>`<div data-state="${active&&k===c.station?'coming':'near'}">${crewArt(k)}<b>${T(k)}</b><small>${active&&k===c.station?T(c.state):desk?T(i?'backup':'first'):''}</small></div>`).join('')}</div>`:
+      !stale&&lastRefresh?`<p>${T('noStaff')}</p>`:''}
     ${c?.ticket?`<p class="eyebrow">#${c.ticket}　${T(c.state)} · ${T(c.station)}</p>`:''}
     ${step>=0?`<ol class="progress">${['wait','seen','accepted','arrived'].map((x,i)=>`<li class="${step>=i?'reached':''}">${step>=i?'✓ ':''}${T(x)}</li>`).join('')}</ol>`:''}
-    <div class="btns">${info.desk?(active?btn('cancel',T('stopCall')):primary('ring',T('call'))):''}${phone()}</div>${demo?.staffButton()||''}</div>`;
+    <div class="btns">${active?btn('cancel',T('stopCall')):desk&&team.length?primary('ring',T('call')):''}${phone()}</div>${demo?.staffButton()||''}</div>`;
 }
 // OpenDesign E: hotel first, then the guest's saved plan and companion search.
 const stayIcons={
@@ -502,7 +543,7 @@ function refreshSheet(body){
 function close(){
   $('.scrim')?.remove();$('.sheet')?.remove();openPanel?.previous?.focus({preventScroll:true});openPanel=null;
 }
-function showService(){panel(T(info.desk?'team':'tableService'),service(),'service')}
+function showService(){panel(T('team'),service(),'service')}
 function render(reset=false){
   const v=$('.view'),y=v.scrollTop;
   if(city){city.map.remove();city=null}
@@ -525,7 +566,7 @@ function changed(result){
 }
 let lastPulse=0,lastReport=0;
 async function sync(force=false){
-  if(busy||synching||!user||(!force&&document.hidden))return;
+  if(busy||synching||(!force&&document.hidden))return;
   const seq=rev;
   synching=true;
   try{
@@ -534,19 +575,28 @@ async function sync(force=false){
       else await demo.pulse();
       lastPulse=Date.now();
     }
-    const value=await guest(user);
+    let value=user?await guest(user):await staffInfo();
+    if(seq!==rev)return;
+    if(user&&!value.desk){
+      // A timed-out social visit must not strand someone who needs help.
+      info=value;
+      value=await staffInfo();
+    }
     if(seq===rev)changed(value);
     if(demo&&Date.now()-lastReport>3600){await demo.getReport();lastReport=Date.now()}
   }catch(e){
+    if(seq!==rev)return;
+    if(e.message==='expired'){user='';put('access','');info={desk:'',team:[],routes:[]};lastRefresh=0;render()}
     if(Date.now()-lastRefresh>6500){stale=true;dock();if(openPanel?.kind==='service')refreshSheet(service())}
   }finally{synching=false}
 }
 async function act(action,data={},after){
-  if(!user)return showService();
+  const assist=!info.desk&&['ring','cancel'].includes(action);
+  if(!assist&&!user)return showService();
   if(busy)return;
   busy=true;rev++;
   try{
-    const result=await guest(user,action,data);
+    const result=assist?await staffInfo(action):await guest(user,action,data);
     changed(result);
     if(after)after(result);
     if(demo){
@@ -561,7 +611,7 @@ function runSafely(fn){
     catch(err){
       const k=err.message==='language'?'sameLang':err.message;
       toast(T(k)===k?T('network'):T(k));
-      if(!['expired','duplicate','closed','updated','full','family_only','sameLang','noFit','schedule','opt_in','limit','bad_request','network'].includes(k))console.error(err);
+      if(!['expired','noStaff','alreadyCalled','duplicate','closed','updated','full','family_only','sameLang','noFit','schedule','opt_in','limit','bad_request','network'].includes(k))console.error(err);
       await sync(true);
     }
   };
@@ -692,10 +742,23 @@ document.addEventListener('click',runSafely(async e=>{
   if(a==='closePlan'||a==='withdraw')return act(a==='closePlan'?'close':'withdraw',{id:+x},()=>go('trip','mine'));
   if(a==='service')return showService();
   if(a==='retry')return sync(true);
+  if(a==='seat'){
+    if(busy||info.desk||inCall()||(x&&!seats.has(x)))return;
+    busy=true;rev++;
+    const before=seat;
+    seat=x;
+    try{
+      const value=await staffInfo();
+      history.replaceState({...history.state,serviceSeat:seat},'');
+      changed(value);
+    }catch(e){seat=before;throw e}
+    finally{busy=false}
+    return;
+  }
   if(a==='ring'||a==='cancel'){
-    if(!info.desk)return showService();
+    if(!place()||(a==='ring'&&(!homeCrew().length||inCall())))return showService();
     demo?.select('staff');
-    return act(a,{ticket:info.call.ticket,reason:'service'},showService);
+    return act(a,{ticket:info.call?.ticket||0,reason:'service'},showService);
   }
   if(demo)await demo.action(a,x,y,z);
 }));
@@ -727,6 +790,7 @@ async function init(){
   if(demo)await demo.getReport();
   document.body.classList.toggle('rehearsal',!!demo);
   top();render(true);
+  if(!info.desk)sync(true);
   if(problem)toast(T(problem));
   new ResizeObserver(measure).observe($('.dock'));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});

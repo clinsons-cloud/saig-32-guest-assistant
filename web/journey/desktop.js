@@ -51,7 +51,7 @@ function card() {
   plate.className = 'desk-plate';
   plate.innerHTML = `<div class="desk-property">Bagong House</div>
     <div class="desk-place">巴公房子　·　武汉</div>
-    <img alt="Guest QR code · 顾客扫码" src="${sign}">
+    <img alt="Guest QR code · 顾客扫码">
     <strong>Scan for guest services</strong>
     <span>扫码打开住客助手</span>`;
   return plate;
@@ -71,7 +71,14 @@ action.addEventListener('click', () => {
     <div class="desk-preview"></div>
     <div class="desk-options">
       <h3>Print table signs · 打印桌牌</h3>
-      <p>顾客扫码直接进入英文住客首页。所有桌位通用，无需连接店内 Wi-Fi</p>
+      <label class="desk-seat">Table · 桌位
+        <select>
+          <option value="">通用 · 顾客自行选座</option>
+          <option value="A08">A08 · 窗边</option>
+          <option value="B03">B03 · 内厅</option>
+        </select>
+      </label>
+      <p>选好桌位再打印。顾客扫码后，系统按区域匹配最近的当班服务员</p>
       <fieldset>
         <legend>A4 · 单面打印</legend>
         <label><input type="radio" name="desk-layout" value="four" checked>
@@ -99,7 +106,11 @@ action.addEventListener('click', () => {
     sheet.dataset.format = format;
     sheet.replaceChildren(...Array.from({length:format === 'tent' ? 2 : 4}, () => preview.cloneNode(true)));
   }
-  dialog.addEventListener('change', layout);
+  const seat = dialog.querySelector('.desk-seat select');
+  dialog.addEventListener('change', e => {
+    if (e.target === seat) loadSign();
+    else if (!print.disabled) layout();
+  });
   dialog.addEventListener('keydown', e => {
     if (e.key === 'Escape') e.stopPropagation();
   });
@@ -116,18 +127,34 @@ action.addEventListener('click', () => {
     print.disabled = true;
     status.textContent = 'Code unavailable · 二维码加载失败，请关闭后重试';
   }
-  image.decode().then(() => {
-    if (!dialog.open) return;
-    layout();
-    document.body.append(sheet);
-    document.body.classList.add('desk-printing');
-    print.disabled = false;
-    status.textContent = '仅打印顾客码。到桌服务请使用专属餐桌码';
-  }).catch(unavailable);
+  let revision = 0;
+  async function loadSign() {
+    const attempt = ++revision;
+    print.disabled = true;
+    sheet.replaceChildren();
+    status.textContent = 'Loading · 正在生成二维码';
+    const table = seat.value;
+    const next = new Image();
+    next.src = table ? sign + '?seat=' + table : sign;
+    try {
+      await next.decode();
+      if (attempt !== revision || !dialog.open) return;
+      image.src = next.src;
+      preview.querySelector('.desk-place').textContent = table ?
+        '巴公房子　·　' + seat.selectedOptions[0].textContent : '巴公房子　·　武汉';
+      layout();
+      document.body.append(sheet);
+      document.body.classList.add('desk-printing');
+      print.disabled = false;
+      status.textContent = table ? '扫码自动带入 ' + table + ' · 请核对桌位' : '通用码 · 顾客可在原页选座，无需再扫码';
+    } catch { if (attempt === revision) unavailable(); }
+  }
+  loadSign();
   print.onclick = async () => {
+    const attempt = revision;
     try {
       await Promise.all([...sheet.querySelectorAll('img')].map(img => img.decode()));
-      if (dialog.open) window.print();
-    } catch { unavailable(); }
+      if (attempt === revision && dialog.open && !print.disabled) window.print();
+    } catch { if (attempt === revision) unavailable(); }
   };
 });

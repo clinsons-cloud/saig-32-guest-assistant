@@ -192,6 +192,49 @@ def guest_call(db, desk, data, now):
     return public_call(db, desk)
 
 
+def nearby(db, receipts, token, data, now):
+    """Service-only requests. A static seat label never creates a guest visit.
+
+    Transactions serialize access to the receipt for each table. Only its owner
+    can follow or cancel that ticket through this endpoint. A restart drops the
+    receipts, not staff tickets. No table history, names or social data here.
+    """
+    fields(data, action=str, desk=str, ticket=int)
+    action, desk, ticket = data["action"], data["desk"], data["ticket"]
+    require(action in ("team", "ring", "cancel") and ticket >= 0)
+    require(desk in ZONES or (not desk and action == "team"))
+    active = online(db, now)
+    order = NEARBY[ZONES[desk]] if desk else STATIONS
+    team = [post for post in order if post in active]
+    result = dict(team=team, now=now, call=None)
+    if not desk or (action == "team" and not token):
+        return result
+    owner = identity(token)
+    # Keep the same dispatch, escalation and receipt states as a paired table.
+    if desk in receipts or action != "team":
+        route_calls(db, now)
+    current = public_call(db, desk)
+    mine = receipts.get(desk) == (current["ticket"], owner)
+    if action == "team":
+        if mine:
+            result["call"] = current
+        return result
+    if action == "ring":
+        if current["state"] in OPEN:
+            require(mine, "alreadyCalled", 409)
+            result["call"] = current
+            return result
+        require(team, "noStaff", 409)
+        # Reject a replay of the previous request once it has been completed.
+        require(ticket == (current["ticket"] if mine else 0), "updated", 409)
+    else:
+        require(mine and current["ticket"] == ticket, "updated", 409)
+    change = dict(action=action, ticket=current["ticket"], reason="service")
+    result["call"] = guest_call(db, desk, change, now)
+    receipts[desk] = (result["call"]["ticket"], owner)
+    return result
+
+
 def staff(db, member, data, now):
     fields(data, action=str, ticket=int)
     action, ticket = data["action"], data["ticket"]
@@ -232,7 +275,7 @@ def staff(db, member, data, now):
 
 
 def desk_request(database, desk, change=None):
-    """In-process fixture for distribution checks. HTTP callers cannot set a desk directly."""
+    """In-process fixture for distribution checks. Uses the same public table labels as the printed signs."""
     require(desk in ZONES)
     with transaction(database) as db:
         if not change:

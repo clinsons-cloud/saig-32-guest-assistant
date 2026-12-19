@@ -71,9 +71,18 @@ consentInfo|仅自愿参加的成年住客能看见标签，离线后隐藏|Only
 notBooked|只确认同行。讲解、门票和车需另行确认|Companions only. Guides, tickets and rides are separate.|Nur die Verabredung gilt. Führung, Tickets und Fahrt separat klären.|동행만 확정돼요. 해설·입장·차량은 별도 확인하세요.|只確認同行，導賞、門票同車要另行確認
 seatsLeft|余 {n} 位|{n} spots|{n} Plätze|{n}자리|餘 {n} 位
 used|已保存|Saved|Gespeichert|저장됨|已儲存
-tableService|餐桌服务|Table service|Tischservice|테이블 서비스|餐枱服務
-tableHint|呼叫服务员请扫桌牌码|Scan the QR code at your table for help|Für Hilfe den Tischcode scannen|직원 호출은 테이블 QR 코드로|叫服務員請掃枱碼
-guestNo|请用手机相机扫桌牌码，即可呼叫服务员或自愿加入结伴。住店问答、前台电话和地图可以直接用。|Use your camera to scan the QR code at your table to call a waiter or find travel companions. You can use the guide, map and reception number without it.|Scannen Sie den Tischcode, um den Service zu rufen oder Mitreisende zu finden. Hotelinfos, Karte und Rezeption sind auch ohne Code verfügbar.|직원을 부르거나 동행을 찾으려면 테이블의 QR 코드를 스캔하세요. 호텔 안내, 지도, 프런트 전화는 바로 이용할 수 있어요.|用手機掃枱碼，就可以叫服務員或者自願搵旅伴。住店問答、前台電話同地圖可以直接用。
+guestNo|如想结伴，请联系现场员工开通。参加前需本人同意。|Ask the team to set up group finder. You choose whether to join.|Das Team hilft beim freiwilligen Mitreisen.|동행 찾기는 현장 직원에게 문의 후 직접 동의해 주세요.|想搵旅伴，請聯絡現場職員，由你決定參唔參加。
+onDuty|餐厅 · {n} 位服务员在线|Restaurant · {n} on duty|Restaurant · {n} im Dienst|식당 직원 {n}명 근무 중|餐廳 · {n} 位服務員在線
+nearest|最近的是{n}服务员|Nearest · {n}|Am nächsten · {n}|가장 가까운 직원 · {n}|最近係{n}服務員
+byArea|按服务区域就近安排|Matched by service area|Nach Servicebereich|담당 구역 기준|按服務區域就近安排
+pickSeat|我坐在|My table|Mein Tisch|내 자리|我坐喺
+chooseSeat|选座位查看谁最近|Choose your table to find the nearest server|Tisch für die nächste Bedienung wählen|자리를 선택해 가까운 직원을 확인하세요|揀座位睇吓邊位最近
+changeSeat|更换座位|Change table|Tisch wechseln|자리 변경|轉位
+checking|正在查看当班人员|Checking who’s on duty|Dienstplan wird geladen|근무 직원 확인 중|查緊當值職員
+offlineTeam|暂时无人接单，可联系前台|Reception can help for now|Bitte die Rezeption anrufen|프런트로 연락해 주세요|暫時冇人接單，可聯絡前台
+alreadyCalled|这桌已有人呼叫，请稍候|Someone at this table has already called|An diesem Tisch wurde schon gerufen|이 테이블은 이미 호출했어요|呢枱已經叫咗人，請稍等
+invalid_qr|可在下方直接选择座位|Choose your table below|Bitte unten den Tisch wählen|아래에서 자리를 선택하세요|可以直接喺下面揀座位
+expired|座位已过期，请在下方选座|Select your table below to continue|Bitte unten den Tisch wählen|아래에서 자리를 선택하세요|請喺下面揀座位
 guestAssistant|住客助手|Guest assistant|Gästeservice|투숙객 안내|住客助手
 ask|想问点什么？|Ask the hotel|Frage zum Hotel?|호텔에 문의하기|有咩想問？
 askTitle|住店问答|Ask the hotel|Fragen zum Hotel|호텔 문의|住店問答
@@ -89,14 +98,14 @@ sampleWish|认识其他国家的孩子|Meet kids from abroad|Kinder aus aller We
 atTable|一楼餐厅|Restaurant|Restaurant|1층 레스토랑|一樓餐廳
 liMini|黎黄陂路|Lihuangpi|Lihuangpi|리황피루|黎黃陂路
 hanMini|汉街|Han St|Han-Str.|한제|漢街
-call|呼叫服务员|Call staff|Service rufen|직원 호출|呼叫服務員
+call|呼叫最近的服务员|Call nearest server|Nächste Bedienung rufen|가장 가까운 직원 호출|呼叫最近嘅服務員
 leave|退出结伴|Leave group finder|Abmelden|동행 찾기 종료|退出結伴
 team|身边的服务员|Nearby team|Team in der Nähe|가까운 직원|附近嘅同事
 terrace|露台|Terrace|Terrasse|테라스|露台
 lobby|大堂|Lobby|Lobby|로비|大堂
 window|窗边|Window|Fenster|창가|窗邊
 inside|内厅|Dining room|Saal|홀|內廳
-first|优先响应|First in line|Zuständig|우선 담당|優先回應
+first|离我最近|Nearest|Am nächsten|가장 가까움|最近
 backup|可支援|Backup|Unterstützung|지원|支援
 rinAgain|再请人过来|Call again|Erneut rufen|다시 호출|再叫人
 handed|已转给同事|Reassigned|Weitergeleitet|담당 변경|已轉畀同事

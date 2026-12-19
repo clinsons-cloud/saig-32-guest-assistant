@@ -152,6 +152,64 @@ class Mobile(unittest.TestCase):
         for path in ["/staff", "/host", "/scan", "/guest-qr.svg", "/api/scan", "/api/codes"]:
             self.request(path,status=404)
 
+    def test_printed_seats_only_encode_known_locations(self):
+        from serve import CARD_SVG
+        self.start(prefix="/32")
+        for seat in ("A08", "B03"):
+            self.assertEqual(self.request(CARD_SVG+"?seat="+seat),
+                             scan_svg("https://stay.example.org/32/guest?seat="+seat))
+        for query in ("?seat=none", "?seat=A08&seat=B03", "?seat="):
+            self.request(CARD_SVG+query, status=400)
+
+    def test_public_team_and_service_without_a_visit(self):
+        self.start()
+        def request(desk="", action="team", token="", ticket=0, status=200):
+            return self.request("/api/nearby", dict(desk=desk,action=action,ticket=ticket),
+                                headers={"X-Visit":token}, status=status)
+        self.assertEqual(request()["team"], [])
+        owner, other = "a"*32, "b"*32
+        request("A08", "ring", owner, status=409)
+        request("A08", "ring", status=401)
+        request("B02", status=400)
+        request("", "ring", owner, status=400)
+        request("A08", "accept", owner, status=400)
+        codes = self.request("/api/codes",local=True)["codes"]
+        staff = {}
+        def shift(station, action, ticket=0):
+            return self.request("/api/staff", dict(action=action,ticket=ticket),
+                                headers=staff[station], local=True)
+        for post in ("lobby", "inside", "terrace", "window"):
+            pair = dict(code=codes[post]["url"].split("#pass=")[1], staff=True)
+            staff[post] = {"X-Visit":self.request("/api/enter",pair,local=True)["access"]}
+            shift(post,"start")
+        self.assertEqual(set(request()), {"team","now","call"})
+        self.assertEqual(len(request()["team"]), 4)
+        self.assertEqual(request("A08")["team"], ["window","terrace","inside","lobby"])
+        self.assertEqual(request("B03")["team"][0], "inside")
+        # A public receipt is not a table visit or an employee session.
+        self.request("/api/guest",dict(action="beat"),headers={"X-Visit":owner},status=401)
+        self.request("/api/staff",dict(action="start",ticket=0),local=True,
+                     headers={"X-Visit":owner},status=401)
+        call = request("A08","ring",owner)["call"]
+        ticket = call["ticket"]
+        self.assertEqual(call["station"], "window")
+        self.assertEqual(request("A08","ring",owner)["call"]["ticket"], ticket)
+        self.assertIsNone(request("A08",token=other)["call"])
+        self.assertIsNone(request("A08")["call"])
+        self.assertIsNone(request("B03",token=owner)["call"])
+        request("A08","cancel",other,ticket,status=409)
+        request("A08","ring",other,status=409)
+        shift("window","stop")
+        self.assertEqual(request("A08",token=owner)["call"]["station"], "terrace")
+        for action, state in (("received","seen"),("accept","accepted"),("arrive","arrived")):
+            shift("terrace",action,ticket)
+            self.assertEqual(request("A08",token=owner)["call"]["state"], state)
+        request("A08","ring",owner,status=409)
+        second = request("A08","ring",owner,ticket)["call"]
+        self.assertNotEqual(second["ticket"],ticket)
+        request("A08","cancel",owner,ticket,status=409)
+        self.assertEqual(request("A08","cancel",owner,second["ticket"])["call"]["state"],"cancelled")
+
     def test_network_options(self):
         self.assertEqual(str(private_interface("192.168.4.9").network),"192.168.4.0/24")
         self.assertEqual(str(private_interface("10.8.0.9/28").network),"10.8.0.0/28")

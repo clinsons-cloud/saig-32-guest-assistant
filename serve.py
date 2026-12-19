@@ -12,12 +12,12 @@ import re
 import sqlite3
 import threading
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from backend.concierge import BOOK, Concierge
 from backend.frontend import JOURNEY
 from backend.service import (DATABASE_NAME, STATIONS, ZONES, Invalid, Passes, enter, fields,
-                             identity, initialize, online, posts, require, staff, transaction)
+                             identity, initialize, nearby, online, posts, require, staff, transaction)
 from backend.social import interact, expire, outcome
 from backend.vendor.qrcodegen import QrCode
 
@@ -44,7 +44,7 @@ STATIC = {**{path:"journey/home.html" for path in GUEST_PAGES},
 GUEST_GET = GUEST_PAGES | {CARD_SVG, "/api/book", "/content.js", "/chat.js", "/favicon.svg"} | {
     "/journey/"+name for name in JOURNEY if name not in {"rehearsal.js", "home.html"}
 }
-GUEST_POST = {"/api/ask", "/api/enter", "/api/guest"}
+GUEST_POST = {"/api/ask", "/api/enter", "/api/guest", "/api/nearby"}
 CLOCK = timezone(timedelta(hours=8))
 PRIVATE = tuple(ipaddress.ip_network(s) for s in ("192.168.0.0/16","10.0.0.0/8","172.16.0.0/12"))
 
@@ -99,6 +99,7 @@ class Restaurant:
         self.local_base = local_base or base
         self.scan_url = base + GUEST_PATH if base != self.local_base else ""
         self.passes = Passes()
+        self.receipts = {}
         self.logs = deque(maxlen=60)
         self.lock = threading.Lock()
         self.concierge = Concierge(settings, self.log)
@@ -145,6 +146,12 @@ class Restaurant:
                 result=enter(db,self.passes,data,now)
                 self.log("shift.pair" if data["staff"] else "guest.scan",result["target"])
                 return result
+            if path == "/api/nearby":
+                answer = nearby(db, self.receipts, token, data, now)
+                if data["action"] != "team":
+                    c = answer["call"]
+                    self.log("call."+data["action"], data["desk"], "#"+str(c["ticket"]), c["station"], c["state"])
+                return answer
             member=identity(token)
             if path == "/api/staff":
                 answer=staff(db,member,data,now)
@@ -221,7 +228,10 @@ class Handler(BaseHTTPRequestHandler):
         require(self.headers.get("Origin", origin) == origin, "origin", 403)
         if self.command=="GET" and path==CARD_SVG:
             # Never encode the request, a short-lived invite or the staff endpoint.
-            return self.reply(200, scan_svg(app.card_url), MIME["svg"])
+            seats = parse_qs(urlsplit(self.path).query, keep_blank_values=True, max_num_fields=12).get("seat", [])
+            require(not seats or (len(seats) == 1 and seats[0] in ZONES))
+            target = app.card_url + ("?seat=" + seats[0] if seats else "")
+            return self.reply(200, scan_svg(target), MIME["svg"])
         if self.command=="GET" and path=="/guest-qr.svg":
             require(app.scan_url, "missing", 404)
             return self.reply(200, scan_svg(app.scan_url), MIME["svg"])
@@ -239,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command=="GET":
             require(path in ("/api/book","/api/host","/api/codes","/api/scan"),"missing",404)
         else:
-            require(path in ("/api/enter","/api/guest","/api/staff","/api/ask"),"missing",404)
+            require(path in GUEST_POST or path=="/api/staff","missing",404)
             length=self.headers.get("Content-Length","")
             require(re.fullmatch(r"[0-9]{1,4}",length) and 0<int(length)<=1800
                     and self.headers.get_content_type()=="application/json"
