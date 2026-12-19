@@ -1,12 +1,12 @@
 "use strict";
 const $=s=>document.querySelector(s);
 const {mark,icon}=Art;
-const labels={window:'窗边区',inside:'内侧区',A08:'窗边双人桌',B03:'内侧四人桌'};
+const labels={window:'窗边区',inside:'内厅',terrace:'露台支援',lobby:'大堂支援',A08:'窗边双人桌',B03:'内侧四人桌'};
 const reasons={service:'到桌服务',breakfast:'早餐咨询',question:'咨询转人工',coffee:'茶咖需求',transport:'出行协助'};
 const states={pending:'新呼叫',seen:'已收到',accepted:'已接单',arrived:'已到桌',cancelled:'住客已取消'};
 const host=document.body.dataset.role==='host';
 const safe=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
-let night=matchMedia('(prefers-color-scheme:dark)').matches;
+let night=false;
 function theme(){
   document.documentElement.dataset.theme=night?'dark':'light';
   $('#appearance').innerHTML=icon(night?'light':'dark');
@@ -27,13 +27,13 @@ async function request(path,data){
 }
 function drawCodes(data){
   const crew=mode==='workers';
-  const list=crew?['window','inside']:['A08','B03'];
+  const list=crew?Object.keys(data.codes).filter(n=>!['A08','B03'].includes(n)):['A08','B03'];
   const signature=mode+list.map(k=>data.codes[k].expires+data.codes[k].url).join();
   if(signature===latestCards)return;
   latestCards=signature;
-  $('#cards').innerHTML='<p class="muted">'+(crew?'对应区域的员工扫码后主动上线。重新配对会替换该岗位的旧设备。':'每位住客都能扫码。桌号随呼叫发送，结伴旅行另需本人同意。')+'</p><div class="squares">'+list.map(k=>{
+  $('#cards').innerHTML='<p class="muted">'+(crew?'员工仅在本机点按钮打开，再主动上线。重新配对会替换该岗位的旧设备。':'每位住客都能扫码。桌号随呼叫发送，结伴旅行另需本人同意。')+'</p><div class="squares">'+list.map(k=>{
     const x=data.codes[k],name=(crew?'当班 · ':k+'　')+labels[k];
-    return '<article class="codeCard"><h2>'+name+'</h2><svg class="code" aria-label="'+name+'二维码" viewBox="0 0 '+x.qr.size+' '+x.qr.size+'" shape-rendering="crispEdges"><path d="'+x.qr.path+'"/></svg>'+
+    return '<article class="codeCard"><h2>'+name+'</h2>'+(crew||data.base.startsWith('http://127.')?'':'<svg class="code" aria-label="'+name+'二维码" viewBox="0 0 '+x.qr.size+' '+x.qr.size+'" shape-rendering="crispEdges"><path d="'+x.qr.path+'"/></svg>')+
       '<a class="action" data-target="'+k+'" href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">'+(crew?'打开员工端':'打开住客端')+icon('source',18)+'</a></article>';
   }).join('')+'</div>';
 }
@@ -41,12 +41,16 @@ async function refreshHost(){
   if(lock||document.hidden)return;lock=true;
   try{
     const info=await request('host');
-    $('#scope').textContent=info.base.startsWith('http://127.')?'本机演练 · 请点卡片打开。手机扫码需使用局域网启动方式。':'局域网演练 · 让手机与本机连同一可信 Wi-Fi，再扫桌牌。';
+    $('#generalCode').hidden=!info.scan;
+    $('#scope').textContent=!info.scan?'仅本机 · 点卡片打开对应页面，手机请用同网扫码入口。':
+      info.base.startsWith('https://')?'已配置住客域名，须先用外网复验。员工仅在本机配对。':'手机与本机连同一可信局域网。普通住客扫通用码，到桌服务扫对应桌牌。';
     $('#onlineCount').textContent=info.online.length+' 人在线'+(info.online.length?' · '+info.online.map(x=>labels[x]).join(' / '):'');
     $('#modelName').textContent=info.agent.model||'本地资料';
     $('#modelHits').textContent=info.agent.counts.model||0;
     $('#fallbackHits').textContent=(info.agent.counts.local||0)+(info.agent.counts.fallback||0);
     $('#handoffs').textContent=info.agent.counts.handoff||0;
+    const summary=info.summary||{};
+    if($('#journeyReport'))$('#journeyReport').textContent=Object.entries({served:'到桌完成',plans:'开放行程',agreements:'同意同行',guides:'合请讲解成组',partner:'外部入口点击'}).map(([k,v])=>v+' '+(summary[k]||0)).join('　·　');
     $('#eventStream').textContent=info.events.join('\n');
     if(mode!=='events'){
       const c=await request('codes');if(mode!=='events')drawCodes(c);

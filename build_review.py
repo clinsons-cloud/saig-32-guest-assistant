@@ -8,6 +8,7 @@ import sqlite3
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from backend.frontend import JOURNEY
 from backend.service import DATABASE_NAME, SCHEMA, TABLES, initialize
 
 
@@ -48,6 +49,12 @@ SOURCES = (
     "web/streets.json",
     "web/styles.css",
     "web/travel.js",
+    "backend/frontend.py",
+    "tests/test_journey.py",
+    "tests/test_mobile.py",
+    "web/scan.html",
+    "web/scan.js",
+    *("web/journey/"+n for n in JOURNEY),
 )
 
 # Additional checks for code accidentally containing credentials. Never log the match.
@@ -60,9 +67,26 @@ PATTERNS = (
 )
 
 
+BINARY_ASSETS = {
+    "web/journey/balcony.jpg": "2069fc586a2a904637b4f0324c91e1a623b2c3510d70500bfd6d96e95fc93a99",
+    "web/journey/then.jpg": "b8cfccc5546192477e1be829051898712d94cadcb546c45e3bdcfce9f126c6ce",
+    "web/journey/bells.jpg": "92894674c7ac1f61cfb7f275cb087394457459d94f789cb672221c19a8f53d6b",
+    "web/journey/dome.jpg": "bc1f4643509a6c1595cd5ecb2001665f6d1b7e50310dccfc105421fe73bc4efb",
+    "web/journey/customs.jpg": "b6619909aa88effe4cc1fd05f5dda6cdef6c3fbc5a977d18457baea799b730a2",
+    "web/journey/lhp.jpg": "3e4420f00127611489b5809a2f1cb678c328f61267bd7cc198d027b7852be651",
+    "web/journey/lake.jpg": "11f530af9d71a82ef2c343c0f12d910356e0a0e804f352d5c150e54e171a1c4a",
+    "web/journey/bag-zh.mp3": "44fdbfbde5c638303c1a0114f0cf34df5bf112ece5dbd78817897e69fb0e58f3",
+    "web/journey/lanling.jpg": "1e7748a54995402bd149a28200dfa0c7a2a46f0b67a28eb0f8729276fe8dc7dd"
+}
+
+
 def check_source(name, data):
     if name not in SOURCES:
         raise ValueError(f"未批准的文件 {name}")
+    if name in BINARY_ASSETS:
+        if hashlib.sha256(data).hexdigest() != BINARY_ASSETS[name]:
+            raise ValueError("需核对素材来源 "+name)
+        return
     text = data.decode("utf-8")
     if "\0" in text or any(re.search(rule, text) for rule in PATTERNS):
         raise ValueError(f"疑似凭据或二进制内容，停止打包。文件 {name}")

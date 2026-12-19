@@ -1,20 +1,20 @@
 -- BANOV / 32. Public catalogues are read from files. Only operational data lives here.
 BEGIN IMMEDIATE;
 PRAGMA application_id = 0x53413332;
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 CREATE TABLE calls (
   ticket INTEGER PRIMARY KEY AUTOINCREMENT,
   desk TEXT NOT NULL UNIQUE CHECK(desk IN ('A08','B03')),
   state TEXT NOT NULL CHECK(state IN ('pending','seen','accepted','arrived','cancelled')),
-  station TEXT NOT NULL CHECK(station IN ('window','inside','waiting')),
+  station TEXT NOT NULL CHECK(station IN ('window','inside','terrace','lobby','waiting')),
   reason TEXT NOT NULL CHECK(reason IN ('service','question','breakfast','transport','coffee')),
   opened INTEGER NOT NULL,
   changed INTEGER NOT NULL,
   handoff INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE shifts (
-  station TEXT PRIMARY KEY CHECK(station IN ('window','inside')),
+  station TEXT PRIMARY KEY CHECK(station IN ('window','inside','terrace','lobby')),
   owner TEXT NOT NULL UNIQUE,
   valid_until INTEGER NOT NULL,
   heartbeat INTEGER NOT NULL
@@ -51,4 +51,10 @@ CREATE TABLE applications (
 );
 CREATE INDEX by_host ON outings(host,state);
 CREATE INDEX by_guest ON applications(guest,status);
+CREATE TABLE engagements (
+  day INTEGER NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('food','shop','experience','guide','partner','served')),
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(day,kind)
+);
 COMMIT;

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bagong House · Guest QR | 住客扫码</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/journey/design.css">
+<script src="/scan.js" defer></script>
+<style>
+body{height:auto;min-height:100dvh;display:grid;align-content:center;padding:22px;background:var(--sunk)}
+main{width:min(100%,860px);margin:auto;min-width:0}
+header,footer,.tools{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:16px}
+header span,.place{font-size:12px;font-weight:650;letter-spacing:.17em}
+header button,.tools>*{font:500 14px/1.4 var(--body);padding:10px 16px;border:1px solid var(--border);border-radius:30px;background:var(--surface);text-decoration:none}
+article{background:var(--bg);border:1px solid var(--border);border-radius:24px;display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;overflow:hidden;box-shadow:var(--shadow)}
+section{min-width:0;padding:32px}
+.brand{align-self:stretch;display:flex;flex-direction:column;justify-content:center;background:var(--surface);border-right:1px solid var(--border)}
+.place{color:var(--muted)}
+.brand img{display:block;width:64%;aspect-ratio:1/1.08;object-fit:cover;object-position:50% 9%;border-radius:200px 200px 0 0;border:5px solid var(--accent);border-bottom:none;margin:26px auto 0}
+h1{font-size:clamp(32px,5vw,48px);border-top:3px solid var(--ink);padding-top:16px}
+.cn{font:600 18px/1.5 var(--display);letter-spacing:.12em;margin-top:6px}
+h2{font:600 clamp(24px,3.4vw,32px)/1.2 var(--display)}
+#code{width:min(100%,300px);background:white;display:block;margin:16px auto;border:1px solid #eaded1}
+[hidden]{display:none!important}
+#mode{font-size:14px;font-weight:650;color:var(--blue)}
+#address{display:block;margin-top:6px;font-size:14px;overflow-wrap:anywhere}
+footer{margin-top:22px}
+.tools{justify-content:flex-start;gap:8px}
+.tools .main{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.tools>*:hover,header button:hover{outline:2px solid var(--blue)}
+#note,details{font-size:14px;color:var(--muted);line-height:1.7}
+details{margin-top:18px;border-top:1px solid var(--border);padding-top:12px}
+details p{margin-top:8px}
+summary{cursor:pointer}
+@media(max-width:660px){
+ body{padding:14px}
+ header{margin-bottom:10px}
+ header span{font-size:11px;letter-spacing:.12em}
+ article{grid-template-columns:1fr}
+ section{padding:18px 16px}
+ .brand{display:block;text-align:left;border-right:0;border-bottom:2px solid var(--ink);padding-bottom:0}
+ .place{display:none}
+ .brand img{float:right;width:25%;max-width:85px;margin:0;border-width:3px}
+ h1{font-size:clamp(24px,7vw,34px);padding-top:2px;border:0}
+ .brand .cn{margin:3px 0 10px;font-size:15px}
+ .tools>*{padding:10px 13px}
+ #code{margin:12px auto}
+}
+@media print{
+ :root[data-theme]{--bg:white;--surface:white;--sunk:white;--ink:#301e16;--fg:#301e16;--muted:#543424;--blue:#154459;--border:#d6c5b2}
+ body{padding:0;min-height:0}
+ article{box-shadow:none;break-inside:avoid}
+ header,footer,details{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span>GUEST SERVICES　/　住客服务</span><button type="button" id="theme" lang="zh-CN">切换明暗</button></header>
+<article>
+<section class="brand">
+<span class="place">HANKOU　·　WUHAN</span>
+<img src="/journey/dome.jpg" alt="">
+<h1>Bagong House</h1>
+<p class="cn" lang="zh-CN">巴公房子 · 住客助手</p>
+</section>
+<section>
+<h2 id="headline">Guest guide</h2>
+<p class="cn" id="caption" lang="zh-CN">正在核对住客入口</p>
+<img id="code" alt="Guest guide QR code" hidden>
+<p id="mode"></p>
+<a id="address" target="_blank" rel="noopener" hidden></a>
+</section>
+</article>
+<footer lang="zh-CN">
+<div class="tools">
+<a class="main" href="/guest" target="_blank" rel="noopener">预览英文首页 ↗</a>
+<button id="copy" type="button" hidden>复制手机网址</button>
+<a id="save" href="/guest-qr.svg" download hidden>保存二维码</a>
+<button id="print" type="button" hidden>打印立牌</button>
+</div>
+<p id="note" role="status"></p>
+</footer>
+<details lang="zh-CN"><summary>这个码能做什么？</summary>
+<p>直接查看住店问答、前台电话和行程，无需登录。点顶部 EN 可选简体中文、德语、韩语或粤语。需要呼叫服务员到桌时，另扫所在餐桌的临时桌牌码</p>
+<p id="scope"></p>
+<p>住客首页采用 OpenDesign E 版。本页由 Codex 制作，非 OpenDesign 设计版 · <a href="/journey/sources.html">照片来源</a></p>
+</details>
+</main>
+</body></html>

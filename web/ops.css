@@ -35,3 +35,8 @@ footer{font-size:13px;line-height:1.55;color:var(--muted);margin:23px 0}
   .opNav button{font-size:14px}
   pre{font-size:13px}
 }
+
+:root{--paper:#fbf6ef;--cream:#fffdf7;--pale:#f3ebdd;--green:#723921;--fill:#9f391c;--ink:#392317;--on:#fff9f3;--muted:#745242}
+:root[data-theme=dark]{--paper:#281f1a;--cream:#33241e;--pale:#442e24;--green:#f4cda0;--fill:#f9c49f;--ink:#f6ece0;--on:#2a140d;--muted:#ddc1aa;--line:#724c3a}
+.action,button{overflow-wrap:anywhere}pre{background:#32231c;color:#fff6ec}
+#journeyReport{margin:10px 0;font-weight:600;line-height:1.7}

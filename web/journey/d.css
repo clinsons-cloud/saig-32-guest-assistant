@@ -1,0 +1,124 @@
+/* D 版组件 · 依赖 src/style.css 的颜色、字体、深浅色变量；全部类名以 bh- 开头 */
+.bh{container-type:inline-size;width:100%;color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;
+  --bh-sky:oklch(88% .045 235);--bh-hand:0;--bh-pad:20px}
+.bh *,.bh *:before{box-sizing:border-box}
+.bh:lang(de){hyphens:auto;overflow-wrap:break-word}
+:where(.bh) :where(h2,h3,p,ul,ol){margin:0;padding:0}:where(.bh) :where(ul,ol){list-style:none}
+:where(.bh) :is(a,button){color:inherit;font:inherit;text-decoration:none}
+.bh :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.bh-t{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.35;text-wrap:balance}
+:is(.bh:lang(de),.bh:lang(en)) .bh-t{line-height:1.16;letter-spacing:-.01em}
+.bh-ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bh-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border:1.5px solid var(--ink);border-radius:12px;background:var(--ink);font-weight:600;line-height:1.3;text-align:center;cursor:pointer}
+.bh .bh-btn{color:var(--on-ink)}
+.bh-btn:hover{background:color-mix(in oklch,var(--ink) 88%,var(--bg))}.bh-btn:active{transform:translateY(1px)}
+.bh-btn:disabled,.bh-btn[aria-disabled=true]{opacity:.5;cursor:default}
+.bh .bh-btn--line{background:transparent;color:var(--fg);border-color:var(--fg)}.bh-btn--line:hover{background:var(--sunk)}
+.bh-facts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;line-height:1.4;font-weight:600}
+.bh-facts>*{display:inline-flex;align-items:center;gap:6px;min-width:0}
+
+/* ---------- 1 首页主视觉 ---------- */
+.bh-hero{background:var(--bg);overflow:hidden;padding-bottom:20px}
+.bh-hero__stage{display:grid;grid-template-columns:40% 60%}
+.bh-hero__photo{height:clamp(370px,112cqi,470px);overflow:hidden;border-radius:60cqi 0 0 0 / 36cqi 0 0 0;background:linear-gradient(var(--bh-sky),#fff 62%);isolation:isolate}
+.bh-hero__photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0;mix-blend-mode:multiply}
+.bh-hero__plan{padding:22px 4px 104px var(--bh-pad);display:flex;flex-direction:column;min-width:0}
+.bh-hero__day{font-family:var(--display);font-weight:600;font-size:clamp(38px,12.5cqi,54px);line-height:1.3}
+.bh:lang(de) .bh-hero__day{font-size:clamp(30px,9.2cqi,40px);line-height:1.1;letter-spacing:-.02em;hyphens:none}
+.bh-stops{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;position:relative;margin-top:8px}
+.bh-stops:before{content:"";position:absolute;left:6px;top:15%;bottom:15%;border-left:3px solid var(--ink)}
+.bh-stop{position:relative;display:block;padding:4px 0 4px 26px;min-height:48px}
+.bh-stop:before{content:"";position:absolute;left:0;top:9px;width:15px;height:18px;border-radius:8px 8px 2px 2px;background:var(--ink);box-shadow:0 0 0 3px var(--bg)}
+.bh-stop time{display:block;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums}
+.bh-stop b{display:block;font-family:var(--display);font-size:20px;font-weight:600;line-height:1.3}
+.bh:lang(de) .bh-stop b{font-size:17px;line-height:1.2}
+.bh-stop:hover b{text-decoration:underline;text-underline-offset:4px}
+.bh-invite{position:relative;margin:-74px 12px 0;padding:18px 18px 16px;background:var(--surface);border-radius:4px 4px 18px 18px;box-shadow:var(--shadow)}
+.bh-invite__art{position:absolute;right:10px;bottom:100%;display:flex;pointer-events:none}
+.bh-invite__art svg{width:27cqi;max-width:118px;height:auto;display:block}
+.bh-invite__art svg+svg{margin-left:-3cqi}
+.bh-invite__watch{display:flex;gap:7px;align-items:flex-start;margin:4px 0 14px!important;font-size:15px;line-height:1.5}
+.bh-invite__foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.bh-invite__foot .bh-facts{flex:1 1 130px}
+
+/* ---------- 2 员工与服务铃 ---------- */
+.bh-person{display:block;width:60px;height:66px;overflow:visible}
+.bh-avatar{display:inline-block;width:72px;height:84px;overflow:hidden;border-radius:36px 36px 5px 5px;background:var(--ochre)}
+.bh-avatar .bh-person{width:72px;height:79px;margin-top:5px}
+.bh [data-state=coming]{--bh-hand:1}
+.bh-cast{display:flex;flex-wrap:wrap;gap:10px;padding:0 0 20px!important}
+.bh-bell{overflow:hidden;background:var(--ochre)}
+.bh-bell+.bh-bell{margin-top:14px}
+.bh-crew{display:flex;padding:10px 8px 0!important}
+.bh-crew>li{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;gap:5px}
+.bh-crew .bh-person{width:56px;height:62px;flex:none;transition:opacity .2s}
+.bh-crew__z{min-width:0;padding-bottom:9px;font-size:13px;line-height:1.25;font-weight:600}
+.bh-crew__z b{display:flex;align-items:center;gap:5px;font:600 20px/1.2 var(--display);font-variant-numeric:lining-nums}
+.bh-crew__z b:after{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.bh-crew [data-state=busy] b:after{background:transparent;border:2px solid var(--fg)}
+.bh-crew [data-state=busy] .bh-person{opacity:.5}
+.bh-crew [data-state=coming] .bh-person{animation:bh-step .9s ease-in-out infinite alternate}
+@keyframes bh-step{to{transform:translateY(-3px)}}
+.bh-bell__btn{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:9px 18px;border:0;background:var(--accent);text-align:left;cursor:pointer}
+.bh .bh-bell__btn{color:var(--on-accent)}.bh-bell__btn:hover{background:var(--accent-press)}
+.bh .bh-bell__btn:focus-visible{outline-color:var(--on-accent);outline-offset:-5px}
+.bh-bell__btn .bh-ic{width:30px;height:30px}
+.bh-bell__btn>span{flex:1;min-width:0;line-height:1.3;font-size:14px}.bh-bell__btn>span b{display:block;font-size:19px;font-weight:600}
+.bh-bell__seat{font:600 25px/1 var(--display)!important;font-variant-numeric:lining-nums}
+
+/* ---------- 3 同行 ---------- */
+.bh-mates{padding:18px var(--bh-pad) 20px;background:var(--bg)}
+.bh-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.bh-filter button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:60px;padding:6px 2px;border:0;border-bottom:3px solid var(--border);background:none;font-size:13px;line-height:1.25;font-weight:600;text-align:center;cursor:pointer}
+.bh-filter button:hover{background:var(--sunk)}.bh-filter [aria-pressed=true]{border-color:var(--ink);background:var(--sunk)}
+.bh-mate{background:var(--surface);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.bh-mate__art{display:grid;grid-template-columns:1fr 54px 1fr;align-items:end;justify-items:center;background:var(--blue-soft);padding:14px 8px 0}
+.bh-mate__art svg{display:block;width:100%;max-width:142px;height:auto}.bh-mate__art .bh-chime{max-width:54px;align-self:start;margin-top:-14px}
+.bh-mate__body{padding:14px 16px 16px}
+.bh-mate__from{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:14px;font-weight:600;line-height:1.4}
+.bh-mate__body .bh-t{margin:2px 0 10px}
+.bh-mate__body .bh-btn{width:100%;margin-top:14px}
+.bh-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 0;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;cursor:pointer}
+.bh-row:hover .bh-row__t{text-decoration:underline;text-underline-offset:4px}
+.bh-row__i{width:44px;height:50px;border-radius:22px 22px 4px 4px;background:var(--ochre);display:grid;place-items:center;flex:none}
+.bh-row__b{flex:1;min-width:0;font-size:14px;line-height:1.45}.bh-row__t{display:block;font-size:16px;font-weight:600}
+.bh-mates>.bh-btn{width:100%;margin-top:16px}
+
+/* ---------- 4 沿途与城市 ---------- */
+.bh-city{background:var(--bg);padding-top:18px}
+.bh-rail{display:flex;gap:10px;overflow-x:auto;padding:2px var(--bh-pad) 18px!important;scroll-padding-left:var(--bh-pad);scroll-snap-type:x proximity;scrollbar-width:none}
+.bh-rail::-webkit-scrollbar{display:none}
+.bh-rail>li{flex:0 0 min(41cqi,168px);scroll-snap-align:start}
+.bh-place{display:block}
+.bh-place img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:3px}
+.bh-rail>li:nth-child(odd) img{border-radius:100cqi 100cqi 3px 3px}
+.bh-place b{display:block;margin-top:8px;font-family:var(--display);font-size:18px;font-weight:600;line-height:1.3}
+.bh-place span{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.4}.bh-place .bh-ic{width:18px;height:18px}
+.bh-place:hover b{text-decoration:underline;text-underline-offset:4px}
+.bh-world{border:0;background:var(--accent);color:var(--on-accent)}
+.bh-world :focus-visible{outline-color:var(--on-accent)}
+.bh-world>summary{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px var(--bh-pad);cursor:pointer;list-style:none}
+.bh-world>summary::-webkit-details-marker{display:none}.bh-world>summary:hover{background:var(--accent-press)}
+.bh-world>summary .bh-t{flex:1;font-size:26px}
+.bh-world>summary .bh-ic{transition:transform .2s}.bh-world[open]>summary .bh-ic{transform:rotate(45deg)}
+.bh-world__in{padding:0 var(--bh-pad) 22px}
+.bh-table{display:block;width:100%;height:auto;margin-bottom:-2px}
+.bh-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bh-trio a{display:block;text-align:center;font-weight:600;font-size:15px;line-height:1.3}
+.bh-trio img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:100cqi 100cqi 3px 3px;margin-bottom:8px;border:3px solid var(--on-accent)}
+.bh-trio a:hover{text-decoration:underline;text-underline-offset:4px}
+.bh-links{margin-top:16px!important;border-top:1px solid color-mix(in oklch,var(--on-accent) 45%,transparent)}
+.bh-links li{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 0;border-bottom:1px solid color-mix(in oklch,var(--on-accent) 45%,transparent);font-weight:600;line-height:1.35}
+.bh-links li>span{flex:1;min-width:0}
+.bh-maybe{font-style:normal;font-size:13px;font-weight:600;padding:3px 9px;border:1px dashed currentColor;border-radius:6px}
+
+@container (max-width:350px){
+  .bh-crew .bh-person{width:46px;height:51px}.bh-crew{padding-inline:4px!important}.bh-crew>li{gap:3px}
+  .bh-hero__plan{padding-left:14px}.bh-stop{padding-left:23px}.bh-stop b{font-size:18px}
+  .bh-mate__art{grid-template-columns:1fr 44px 1fr}
+}
+@media (prefers-reduced-motion:reduce){.bh *{animation:none!important;transition:none!important}}
+
+/* 仅 d.html 的陈列版式，接入时可删 */
+.bh-demo{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:36px 28px;padding:20px 0 48px}
+.bh-demo>section{width:100%;max-width:440px;overflow:hidden}

@@ -1,13 +1,13 @@
 """Restaurant-only voluntary meetups. Guest inputs are fixed choices and times."""
 import json
 from .service import (Invalid, PRESENCE_TIMEOUT, require, fields, visitor, midnight,
-                      online, route_calls, public_call, guest_call)
+                      online, route_calls, public_call, guest_call, tally, NEARBY, ZONES)
 
-PLACES = ("banov", "li", "river", "clock", "ping", "museum", "station", "bank")
+PLACES = ("banov", "li", "river", "clock", "ping", "museum", "station", "bank", "lake", "tower", "han")
 LANGUAGES = ("zh", "en", "de", "ko", "yue")
-REGIONS = ("", "KR", "DE", "CN", "GB", "US", "JP", "FR", "AU", "CA", "AS", "EU", "NA", "OTHER")
-PARTIES = ("solo", "family", "friends", "couple")
-SHARE = ("walk", "guide", "taxi", "meal", "coffee")
+REGIONS = ("", "KR", "DE", "AT", "CH", "HK", "NL", "CN", "GB", "US", "JP", "FR", "AU", "CA", "AS", "EU", "NA", "OTHER")
+PARTIES = ("solo", "family", "friends", "couple", "students")
+SHARE = ("walk", "guide", "taxi", "meal", "coffee", "kids", "familyGuide")
 
 
 def expire(db, now):
@@ -32,7 +32,10 @@ def profile(row):
 
 
 def publish(db, member, data, now):
-    fields(data, action=str, kind=str, seats=int, share=str, stops=list)
+    fields(data, action=str, kind=str, seats=int, share=str, stops=list,
+           **({"day": int} if "day" in data else {}))
+    day = data.get("day", 0)
+    require(day in (0, 1))
     kind, stops = data["kind"], data["stops"]
     require(kind in ("walk", "coffee") and 1 <= data["seats"] <= 8 and data["share"] in SHARE)
     if kind == "coffee":
@@ -48,7 +51,14 @@ def publish(db, member, data, now):
         require(last < stop["minute"] < 1440 and stop["minute"] >= 0, "schedule")
         seen.add(stop["place"])
         last = stop["minute"]
-    departure = midnight(now) + 60*stops[0]["minute"]
+    profile_row = visitor(db, member, now)
+    if data["share"] in ("kids", "familyGuide"):
+        require(profile_row["party"] == "family" and data['seats'] >= 2, 'family_only')
+    if data['share'] == 'kids':
+        require(any(x != 'banov' for x in seen))
+    if data["share"] == "familyGuide":
+        require("museum" in seen)
+    departure = midnight(now) + day*86400 + 60*stops[0]["minute"]
     require(departure > now, "schedule")
     count = db.execute("SELECT count(*) FROM outings WHERE host=? AND state='open'", (member,)).fetchone()[0]
     require(count < 4, "limit", 409)
@@ -95,6 +105,12 @@ def modify(db, member, data, now, active):
         require(res.rowcount, "updated", 409)
     elif action == "apply":
         require(not host and item["state"] == "open", "closed", 409)
+        guest = visitor(db, member, now)
+        host_row = visitor(db, item["host"], now)
+        if item["share"] in ("kids", "familyGuide"):
+            require(guest["party"] == "family" and data["people"] >= 2, "family_only", 409)
+        if item["share"] in ("guide", "familyGuide"):
+            require(guest["language"] == host_row["language"], "language", 409)
         require(1 <= data["people"] <= available(db, item), "full", 409)
         res = db.execute("""INSERT INTO applications(outing,guest,people,status,changed)
                            VALUES (?,?,?,'pending',?) ON CONFLICT(outing,guest) DO UPDATE SET
@@ -141,7 +157,7 @@ def visible(db, member, active):
                 continue
         together = any(a["status"] == "accepted" for a in requests) or row["status"] == "accepted"
         # No member ID or table is sent. The short meeting number is shown only after acceptance.
-        result.append(dict(id=row["id"], kind=row["kind"], share=row["share"], stops=json.loads(row["schedule"]),
+        result.append(dict(id=row["id"], kind=row["kind"], share=row["share"], departure=row["departure"], stops=json.loads(row["schedule"]),
                            left=available(db, row), seats=row["seats"], profile=profile(row), own=own,
                            status=row["status"] or "", people=row["people"] or 0, state=row["state"],
                            meet=(str((row["id"]*937 + row["created"]) % 10000).zfill(4) if together else ""),
@@ -162,6 +178,10 @@ def interact(db, member, data, now):
         fields(data, action=str)
     elif action in ("ring", "cancel"):
         guest_call(db, visit["desk"], data, now)
+    elif action == "interest":
+        fields(data, action=str, kind=str)
+        require(data["kind"] in ("food", "shop", "experience", "guide", "partner"))
+        tally(db, now, data["kind"])
     elif action == "join":
         fields(data, action=str, language=str, region=str, party=str, consent=bool)
         require(data["consent"] and data["language"] in LANGUAGES
@@ -177,6 +197,18 @@ def interact(db, member, data, now):
         modify(db, member, data, now, visit["participates"])
     me = visitor(db, member, now, allow_late=True)
     active = bool(me["participates"])
-    return dict(desk=me["desk"] if valid else "", online=len(online(db, now)), now=now,
+    active_posts = online(db, now)
+    team = [s for s in NEARBY[ZONES[me["desk"]]] if s in active_posts] if valid else []
+    return dict(desk=me["desk"] if valid else "", online=len(team), team=team, now=now,
                 expires=me["valid_until"], call=public_call(db, me["desk"]) if valid else None,
                 profile=profile(me) if active else None, routes=visible(db, member, active))
+
+def outcome(db, now):
+    """Only aggregates. A handoff or an agreement is not a sale."""
+    from .service import posts
+    counts = dict(db.execute("SELECT kind,count FROM engagements WHERE day=?", (midnight(now),))) if len(posts(db))==4 else {}
+    counts["plans"] = db.execute("SELECT COUNT(*) FROM outings WHERE created>=? AND state='open'", (midnight(now),)).fetchone()[0]
+    counts["agreements"] = db.execute("SELECT COUNT(*) FROM applications WHERE status='accepted' AND changed>=?", (midnight(now),)).fetchone()[0]
+    counts["guides"] = db.execute("""SELECT COUNT(DISTINCT o.id) FROM outings o JOIN applications a ON o.id=a.outing
+       WHERE o.share IN ('guide','familyGuide') AND a.status='accepted' AND a.changed>=?""", (midnight(now),)).fetchone()[0]
+    return counts

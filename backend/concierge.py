@@ -7,6 +7,7 @@ and fixed service labels, never a table, session, contact or social profile.
 import collections
 import http.client
 import json
+import os
 from pathlib import Path
 import re
 import threading
@@ -48,15 +49,20 @@ TOPICS = BOOK["topics"]
 
 
 def read_key(path):
-    if not path or not path.is_file():
+    if path is None:  # --offline unconditionally skips environment and file.
         return ""
     if path.is_symlink():
         raise ValueError("配置不可使用符号链接")
-    config = {}
-    for row in path.read_text(encoding="utf-8-sig").splitlines():
-        name, sep, value = row.partition("=")
-        if sep and name in ("SAIG_API_KEY","SAIG_BASE_URL","SAIG_MODEL"):
-            config[name] = value.strip().strip("\"'")
+    names = ("SAIG_API_KEY","SAIG_BASE_URL","SAIG_MODEL")
+    if path.is_file():
+        config = {}
+        for row in path.read_text(encoding="utf-8-sig").splitlines():
+            name, sep, value = row.partition("=")
+            if sep and name in names:
+                config[name] = value.strip().strip("\"'")
+    else:
+        # On the service host, systemd loads a root-only EnvironmentFile.
+        config = {name:os.environ[name] for name in names if name in os.environ}
     if config.get("SAIG_BASE_URL", GATEWAY).rstrip("/") != GATEWAY or config.get("SAIG_MODEL", MODEL) != MODEL:
         raise ValueError("请核对赛事网关及模型配置")
     key = config.get("SAIG_API_KEY","")

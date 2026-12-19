@@ -10,12 +10,27 @@ import time
 
 DATABASE_NAME = "saig32-restaurant.sqlite3"
 APPLICATION_ID = int.from_bytes(b"SA32", "big")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SCHEMA = Path(__file__).with_name("schema.sql")
-TABLES = ("calls", "shifts", "visits", "outings", "applications")
+LEGACY_TABLES = ("calls", "shifts", "visits", "outings", "applications")
+TABLES = LEGACY_TABLES + ("engagements",)
 ZONES = {"A08": "window", "B03": "inside"}
-STATIONS = tuple(ZONES.values())
-OTHER = {"window": "inside", "inside": "window"}
+STATIONS = ("window", "inside", "terrace", "lobby")
+# Ordered by proximity, not GPS. Never dispatch to an offline post.
+NEARBY = {"window": ("window", "terrace", "inside", "lobby"),
+          "inside": ("inside", "lobby", "window", "terrace")}
+
+
+def posts(db):
+    return STATIONS if db.execute("PRAGMA user_version").fetchone()[0] == 3 else STATIONS[:2]
+
+
+def tally(db, now, kind):
+    if len(posts(db)) == 4:
+        db.execute("DELETE FROM engagements WHERE day<?", (midnight(now)-7*86400,))
+        db.execute("""INSERT INTO engagements(day,kind,count) VALUES(?,?,1)
+                      ON CONFLICT(day,kind) DO UPDATE SET count=count+1""", (midnight(now), kind))
+
 OPEN = {"pending", "seen", "accepted"}
 REASONS = {"service", "question", "breakfast", "transport", "coffee"}
 QR_LIFETIME = 300
@@ -50,9 +65,9 @@ def initialize(database):
         if fresh:
             db.executescript(SCHEMA.read_text(encoding="utf-8"))
         if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID
-                or db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION):
+                or db.execute("PRAGMA user_version").fetchone()[0] not in (2, SCHEMA_VERSION)):
             raise ValueError("数据库项目或结构版本不符，请通过 --data-dir 选用新的独立目录")
-        for table in TABLES:
+        for table in TABLES if len(posts(db)) == 4 else LEGACY_TABLES:
             db.execute("SELECT * FROM " + table + " LIMIT 0")
 
 
@@ -108,6 +123,7 @@ def enter(db, passes, data, now):
     token = secrets.token_urlsafe(24)
     member = identity(token)
     if data["staff"]:
+        require(target in posts(db))
         db.execute("INSERT OR REPLACE INTO shifts VALUES (?,?,?,?)",
                    (target, member, now + 8 * 3600, 0))
     else:
@@ -132,15 +148,15 @@ def route_calls(db, now):
     rows = db.execute("SELECT * FROM calls WHERE state IN ('pending','seen','accepted')").fetchall()
     for call in rows:
         station, preferred = call["station"], ZONES[call["desk"]]
-        alternate = OTHER[preferred]
+        alternatives = [s for s in NEARBY[preferred] if s != station and s in active]
         if station not in active:
             # Give staff a moment to reconnect before reassigning an accepted ticket.
             if call["state"] == "accepted" and now - call["changed"] < ESCALATE_AFTER:
                 continue
-            target = next((s for s in (preferred, alternate) if s in active), "waiting")
+            target = alternatives[0] if alternatives else "waiting"
         elif (station == preferred and call["state"] != "accepted"
-              and now - call["changed"] >= ESCALATE_AFTER and alternate in active):
-            target = alternate
+              and now - call["changed"] >= ESCALATE_AFTER and alternatives):
+            target = alternatives[0]
         else:
             continue
         if target != station:
@@ -164,10 +180,10 @@ def guest_call(db, desk, data, now):
     if data["action"] == "ring":
         preferred = ZONES[desk]
         active = online(db, now)
-        station = next((s for s in (preferred, OTHER[preferred]) if s in active), "waiting")
+        station = next((s for s in NEARBY[preferred] if s in active), "waiting")
         db.execute("""INSERT OR REPLACE INTO calls(desk,state,station,reason,opened,changed,handoff)
                       VALUES(?,'pending',?,?,?,?,?)""",
-                   (desk, station, data["reason"], now, now, int(station == OTHER[preferred])))
+                   (desk, station, data["reason"], now, now, int(station not in (preferred, "waiting"))))
     elif data["action"] == "cancel":
         require(current["state"] in OPEN, "updated", 409)
         db.execute("UPDATE calls SET state='cancelled',changed=? WHERE desk=?", (now, desk))
@@ -195,9 +211,10 @@ def staff(db, member, data, now):
         require(call, "updated", 409)
         before = call["state"]
         if action == "transfer":
-            require(before in ("pending","seen") and OTHER[seat] in online(db, now), "no_colleague", 409)
+            others = [s for s in NEARBY[ZONES[call["desk"]]] if s != seat and s in online(db, now)]
+            require(before in ("pending","seen") and others, "no_colleague", 409)
             db.execute("""UPDATE calls SET station=?,state='pending',handoff=1,changed=? WHERE ticket=?""",
-                       (OTHER[seat], now, ticket))
+                       (others[0], now, ticket))
         elif action == "received":
             if before == "pending":
                 db.execute("UPDATE calls SET state='seen' WHERE ticket=?", (ticket,))
@@ -205,6 +222,8 @@ def staff(db, member, data, now):
             state = {("pending","accept"): "accepted", ("seen","accept"): "accepted",
                      ("accepted","arrive"): "arrived"}.get((before, action))
             require(state, "updated", 409)
+            if state == "arrived":
+                tally(db, now, "served")
             db.execute("UPDATE calls SET state=?,changed=? WHERE ticket=?", (state, now, ticket))
     calls = db.execute("""SELECT * FROM calls WHERE station=? AND
              (state IN ('pending','seen','accepted') OR changed>=?) ORDER BY ticket DESC""", (seat, now-180))
