@@ -54,6 +54,7 @@ class Distribution(unittest.TestCase):
             build(output, source)
 
         with ZipFile(output) as archive:
+            self.assertEqual(archive.getinfo(PROJECT + "/deploy.sh").external_attr >> 16, 0o100755)
             self.assertEqual(archive.namelist(), [PROJECT + "/" + n for n in (*SOURCES, DB_MEMBER)])
             for name in archive.namelist():
                 self.assertFalse(marker in archive.read(name), name)

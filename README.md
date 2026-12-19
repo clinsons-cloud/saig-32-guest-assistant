@@ -67,3 +67,5 @@ python3 -B build_review.py review-32.zip
 - 本项目绘制餐厅、建筑和沿途目的地的矢量插画。均为示意，不代表实景照片。住宿条件和位置以酒店当天确认为准。
 - 本地道路数据 [web/streets.json](web/streets.json) 由 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的数据整理，以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。路线仅示意顺序，不提供导航或实时通行保证。
 - 二维码采用 [Project Nayuki QR Code generator 1.8.0](https://pypi.org/project/qrcodegen/1.8.0/)，MIT 许可与原作者声明见 [backend/vendor/qrcodegen.py](backend/vendor/qrcodegen.py)。
+
+部署维护人请读 [部署交接](DEPLOY.md)。在解压目录执行 `./deploy.sh`。本次比赛分发包另附 VERSION.txt，单独运行 build_review.py 仅生成基础包。

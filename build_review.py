@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from backend.service import DATABASE_NAME, SCHEMA, TABLES, initialize
 
@@ -18,6 +18,8 @@ SOURCES = (
     ".env.example",
     ".gitignore",
     "README.md",
+    "deploy.sh",
+    "DEPLOY.md",
     "backend/concierge.py",
     "backend/schema.sql",
     "backend/service.py",
@@ -104,7 +106,10 @@ def build(output, root=ROOT):
     files[DB_MEMBER] = fresh_database()
     with ZipFile(output, "x", compression=ZIP_DEFLATED) as archive:
         for name, content in files.items():
-            archive.writestr(PROJECT + "/" + name, content)
+            info = ZipInfo(PROJECT + "/" + name)
+            info.create_system = 3
+            info.external_attr = (0o100755 if name == "deploy.sh" else 0o100644) << 16
+            archive.writestr(info, content, compress_type=ZIP_DEFLATED)
     with ZipFile(output) as archive:
         if archive.namelist() != [PROJECT + "/" + n for n in files]:
             raise ValueError("请勿分发。文件清单与压缩包不一致")
