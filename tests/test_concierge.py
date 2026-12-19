@@ -52,5 +52,9 @@ class ConciergeTests(unittest.TestCase):
         self.assertEqual(proposed(["arrival","luggage","hours"]),["luggage"])
         self.assertEqual(proposed(["hours","departure"]),["departure"])
         self.assertEqual(proposed(["diet","restaurant"]),["diet"])
+        self.assertEqual(proposed(["breakfast","included"]),["included"])
+        self.assertEqual(proposed(["restaurant","hours","coffee"]),["coffee"])
+        self.assertEqual(proposed(["laundry","included"]),["laundry"])
+        self.assertEqual(proposed(["metro","walk"]),["metro"])
         for k in ("sugar","ride","mealshare","coffee","front","walk","help","airport"):
             self.assertTrue(proposed([k]))

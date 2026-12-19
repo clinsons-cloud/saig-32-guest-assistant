@@ -82,10 +82,14 @@ def proposed(topics):
             front("coffee")
     if "breakfast" not in s:
         drop("included","hours")
-    elif "included" in s:
-        front("included")
-    elif "hours" in s:
-        front("hours")
+    else:
+        # Times and price are modifiers, not independent questions about a menu.
+        if "included" in s or "hours" in s:
+            drop("breakfast")
+        if "hours" in s:
+            front("hours")
+        if "included" in s:
+            front("included")
     if "breakfast" in s or "diet" in s or "table" in s or "coffee" in s:
         drop("restaurant")
     if "noodles" in s:
@@ -118,12 +122,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def select_ids(key, lang, topics, choices):
-    instructions = ("你是武汉一楼餐厅的资料检索员。已收到住客问题中的有序概念和酒店知识库候选，"
-                    "从所给编号里选最相关的1至3条，顺序就是答复顺序。早餐时间优先hours，"
-                    "是否含早优先included，寄存优先luggage。不要为单个问题返回无关延伸。"
-                    "不同意图则分别覆盖。缺证据时返回空列表。只返回JSON数组，例如[\"hours\"]。")
-    message = dict(language=lang, concepts=[TOPICS[k][0] for k in topics],
-                   evidence={k:FACTS[k]["texts"][0] for k in choices})
+    instructions = ("判断酒店资料的相关性。输入是归一化的核心需求和按相关性排列的候选资料，"
+                    "只输出能帮助住客的资料编号 JSON 数组，至多三条。先选直接回答，再选不同的独立需求。"
+                    "包含收费规则、现场核实方式或位置指引的条目也有用。只有完全无关才返回空数组。"
+                    "不回答自由文本。示例：[\"hours\"]。")
+    # Do not send weaker, excluded matches as if they were separate user requests.
+    message = dict(language=lang, needs=[FACTS[k]["texts"][0][0] for k in choices],
+                   context=[TOPICS[k][0] for k in topics if k in ("sugar","ride","mealshare")],
+                   evidence={k:FACTS[k]["texts"][0][1] for k in choices})
     payload = dict(model=MODEL, messages=[{"role":"system","content":instructions},
                {"role":"user","content":json.dumps(message,ensure_ascii=False)}],
                temperature=0, enable_thinking=False, reasoning_effort="none", max_tokens=100)

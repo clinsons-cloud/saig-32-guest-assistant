@@ -98,7 +98,10 @@ function chat(){
 }
 function localPick(keys){
   if(keys.includes('unknown'))return [];
-  const list=keys.filter(k=>book.facts[k]&&(!['hours','included'].includes(k)||keys.includes('breakfast')));
+  const list=keys.filter(k=>book.facts[k]&&(!['hours','included'].includes(k)||keys.includes('breakfast')))
+    .filter(k=>k!=='breakfast'||!keys.some(t=>t==='included'||t==='hours'))
+    .filter(k=>k!=='restaurant'||!keys.some(t=>['coffee','breakfast','table','diet'].includes(t)))
+    .filter(k=>k!=='walk'||!keys.some(t=>['metro','airport','station','river','museum'].includes(t)));
   if(keys.includes('ride')||keys.includes('mealshare'))list.unshift('travel');
   if(keys.includes('sugar')&&!keys.includes('coffee'))list.push('coffee');
   return [...new Set(list)].slice(0,3);
