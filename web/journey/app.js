@@ -32,6 +32,7 @@ const primary=(a,title)=>btn(a,title,'btn ink');
 const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
 const credits=()=>`<p class="tiny">${link(assets+'sources.html',T('credits'))}</p>`;
 const serverButton=()=>btn('service',bi('bell')+T('deskLink'),'btn callLink');
+const receptionLink=()=>`<a class="receptionCall" href="tel:+862759325588" aria-label="${T('reception')}" title="${T('phoneNote')} · +86 27 5932 5588">${bi('phone')}${T('frontDesk')}</a>`;
 const picture=(img,cls='photo')=>img?`<img class="${cls}" src="${assets}${img}.jpg" alt="">`:'';
 const pick=(id,opts,sel,label)=>`<label class="pick">${label}<select name="${id}" aria-label="${label}">${opts.map(([v,h])=>`<option value="${v}" ${sel===v?'selected':''}>${h}</option>`).join('')}</select></label>`;
 const options=keys=>keys.map(k=>[k,T(k||'optional')]);
@@ -119,7 +120,7 @@ function dock(){
     <a href="#service" data-a="service">${bi('bell')}${T('deskLink')}</a></div>`:
     `<button type="button" class="bh-bell__btn" data-a="${action}">${bi('bell')}
     <span aria-live="polite"><b>${label}</b>${line}</span>${desk?`<span class="bh-bell__seat" style="flex:none">${desk}</span>`:''}</button>`;
-  const html=`<div class="bh"><div class="bh-bell">${teamLine()}${choose?seatChoice():''}${control}</div></div>
+  const html=`${receptionLink()}<div class="bh"><div class="bh-bell">${teamLine()}${choose?seatChoice():''}${control}</div></div>
     <nav class="nav">${tabs.map(([id,k,i])=>`<button data-a="go:${id}" ${tab===id?'aria-current="page"':''}>${ic(i)}<span>${T(k)}</span></button>`).join('')}</nav>`;
   paint($('.dock'),html);
   measure();
@@ -795,5 +796,6 @@ async function init(){
 }
 init().catch(e=>{
   console.error(e);
+  if(!$('.receptionCall'))$('.dock').innerHTML=receptionLink();
   $('.view').innerHTML=`<div class="pad"><h2>${T('network')}</h2><a class="btn" href="${esc(location.pathname+location.search)}">${T('retry')}</a></div>`;
 });

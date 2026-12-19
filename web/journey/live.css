@@ -23,7 +23,20 @@ body:not(.rehearsal) aside{display:none}
 .storyTease{margin-top:16px;justify-content:flex-start}
 .storyTease .photo{height:90px;width:35%;margin:0}
 .storyTease b{display:block;font:600 22px var(--display)}
-.dock{box-shadow:0 -1px 0 var(--border)}
+.dock{--reception-width:56px;box-shadow:0 -1px 0 var(--border)}
+.dock:is(:lang(en),:lang(de)){--reception-width:76px}
+.dock .receptionCall{
+  position:absolute;z-index:1;right:10px;top:-11px;width:var(--reception-width);height:56px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;
+  border-radius:28px;border:2px solid var(--surface);background:var(--ink);color:var(--on-ink);
+  box-shadow:0 3px 10px #321b1638;text-decoration:none;white-space:nowrap;
+  font-size:12px;line-height:1.2;font-weight:650;
+}
+.receptionCall:is(:lang(en),:lang(de)){font-size:11px}
+.receptionCall .bh-ic{fill:currentColor;stroke-width:.65;width:24px;height:24px}
+.receptionCall:is(:hover,:active){background:var(--accent-press);color:var(--on-accent)}
+.receptionCall:only-child{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
+.dock .peopleBar,.dock .bh-bell__btn:first-child{padding-inline-end:calc(var(--reception-width) + 14px)}
 .bh-bell__btn{padding:7px 16px;min-height:56px}
 .bh-bell__btn>span b{font-size:17px}
 .bh-bell .bh-bell__btn>span{font-size:13px}

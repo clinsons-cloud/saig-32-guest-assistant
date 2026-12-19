@@ -92,6 +92,7 @@ quick_departure|几点退房|Check-out|Check-out|체크아웃|幾點退房
 quick_hours|早餐时间|Breakfast|Frühstück|조식 시간|早餐時間
 quick_luggage|行李寄存|Bag storage|Gepäck|짐 보관|寄存行李
 deskLink|服务员|Server|Bedienung|직원|服務員
+frontDesk|前台|Front desk|Rezeption|프런트|前台
 navCards|双语卡|Phrases|Karten|회화 카드|雙語卡
 navStory|巴公往事|History|Historie|건물 이야기|巴公往事
 sampleFamily|德国 · 亲子家庭|German family|Deutsche Familie|독일인 가족|德國 · 親子家庭
