@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
+<title>一楼餐厅 · 本机管理 · BANOV</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/ops.css">
+<script defer src="/illustrations.js"></script><script defer src="/ops.js"></script>
+</head><body data-role="host"><div class="operations">
+<header class="ops-header"><div class="brand"><span id="opMark"></span><span>BANOV<small>W U H A N</small></span></div>
+<button class="round" id="appearance" aria-label="切换明暗"></button></header>
+<main>
+<div class="topline"><span class="overline">32 号　/　一楼餐厅</span><strong id="onlineCount"></strong></div>
+<h1 id="opsTitle">桌牌与服务台</h1>
+<p id="scope" class="muted"></p>
+<section class="metrics">
+<div><span>模型</span><strong id="modelName">核验中</strong></div>
+<div><span>模型已答</span><strong id="modelHits">—</strong></div>
+<div><span>本地答复</span><strong id="fallbackHits">—</strong></div>
+<div><span>需人工</span><strong id="handoffs">—</strong></div>
+</section>
+<nav class="opNav"><button data-mode="desks">餐桌码</button><button data-mode="workers">员工配对</button><button data-mode="events">运行日志</button></nav>
+<section id="cards"></section>
+<section id="events" hidden><h2>最近操作</h2><p class="muted">仅显示时间、服务动作、演练桌号和资料编号。没有问题原文或个人资料。</p><pre id="eventStream"></pre></section>
+<footer>桌牌每 5 分钟更新。员工配对码只能用一次，请勿对客展示或录入视频。<br>本机管理入口只允许本机访问。</footer></main>
+<p class="muted" id="opNote" role="status"></p></div></body></html>

@@ -1,0 +1,102 @@
+[
+  [
+    "zh",
+    "我几点可以入住？",
+    "arrival"
+  ],
+  [
+    "en",
+    "Can we check out late?",
+    "departure"
+  ],
+  [
+    "zh",
+    "提前到店，行李可以免费寄存吗？",
+    "luggage"
+  ],
+  [
+    "en",
+    "Do I order breakfast from a menu or is it a buffet?",
+    "breakfast"
+  ],
+  [
+    "zh",
+    "周日的早餐供应到几点？",
+    "hours"
+  ],
+  [
+    "en",
+    "Is breakfast included in my room rate?",
+    "included"
+  ],
+  [
+    "zh",
+    "不在用餐时间可以喝杯免费咖啡吗？",
+    "coffee"
+  ],
+  [
+    "en",
+    "Is there free Wi-Fi in the lobby?",
+    "wifi"
+  ],
+  [
+    "zh",
+    "健身房几点开门？",
+    "gym"
+  ],
+  [
+    "en",
+    "How much does laundry cost?",
+    "laundry"
+  ],
+  [
+    "zh",
+    "酒店有电梯吗？",
+    "lift"
+  ],
+  [
+    "en",
+    "Can I bring my dog?",
+    "pet"
+  ],
+  [
+    "zh",
+    "酒店地址是什么？",
+    "address"
+  ],
+  [
+    "en",
+    "Which metro lines can I take nearby?",
+    "metro"
+  ],
+  [
+    "zh",
+    "怎么坐地铁去天河机场？",
+    "airport"
+  ],
+  [
+    "en",
+    "What do I tell the taxi driver to get back to the hotel?",
+    "taxi"
+  ],
+  [
+    "zh",
+    "想沿黎黄陂路看老建筑，怎么走？",
+    "walk"
+  ],
+  [
+    "en",
+    "Where can I see the Yangtze River?",
+    "river"
+  ],
+  [
+    "zh",
+    "巴公房子是哪一年建成的？",
+    "built"
+  ],
+  [
+    "en",
+    "Who built Bagong House and what was it originally used for?",
+    "built"
+  ]
+]

@@ -8,7 +8,7 @@ import sqlite3
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from backend.service import DATABASE_NAME, SCHEMA, initialize
+from backend.service import DATABASE_NAME, SCHEMA, TABLES, initialize
 
 
 ROOT = Path(__file__).resolve().parent
@@ -18,18 +18,34 @@ SOURCES = (
     ".env.example",
     ".gitignore",
     "README.md",
+    "backend/concierge.py",
     "backend/schema.sql",
     "backend/service.py",
+    "backend/social.py",
+    "backend/vendor/qrcodegen.py",
     "build_review.py",
+    "knowledge/hotel.md",
+    "knowledge/topics.json",
     "serve.py",
+    "tests/questions.json",
+    "tests/test_concierge.py",
     "tests/test_distribution.py",
+    "tests/test_http.py",
     "tests/test_service.py",
     "web/app.js",
+    "web/chat.js",
     "web/content.js",
     "web/favicon.svg",
+    "web/host.html",
     "web/illustrations.js",
     "web/index.html",
+    "web/map.js",
+    "web/ops.css",
+    "web/ops.js",
+    "web/staff.html",
+    "web/streets.json",
     "web/styles.css",
+    "web/travel.js",
 )
 
 # Additional checks for code accidentally containing credentials. Never log the match.
@@ -72,8 +88,9 @@ def fresh_database():
         path = Path(tmp) / DATABASE_NAME
         initialize(path)
         with closing(sqlite3.connect(path)) as conn:
-            objects = conn.execute("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchall()
-            if (objects != [("calls",)] or conn.execute("SELECT count(*) FROM calls").fetchone()[0]
+            objects = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
+            if (sorted(objects) != sorted((name,) for name in TABLES)
+                    or any(conn.execute("SELECT count(*) FROM " + table).fetchone()[0] for table in TABLES)
                     or conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
                     or conn.execute("PRAGMA freelist_count").fetchone()[0]):
                 raise ValueError("新建数据库未通过空库检查")

@@ -1,79 +1,221 @@
-"""Local rehearsal. Persist only the current ticket per demonstration table."""
-import sqlite3
-from contextlib import closing
+"""Table sessions and staff calls. No room numbers, names, messages or ID fields."""
+from contextlib import closing, contextmanager
+import hashlib
 from pathlib import Path
+import re
+import secrets
+import sqlite3
+import threading
+import time
 
-TEAMS = {"A08": "餐厅窗边组", "B03": "一楼大堂组"}
-NEXT = {
-    ("pending", "accept"): "accepted",
-    ("pending", "escalate"): "redirect",
-    ("pending", "cancel"): "cancelled",
-    ("redirect", "accept"): "accepted",
-    ("redirect", "cancel"): "cancelled",
-    ("accepted", "arrive"): "arrived",
-    ("accepted", "cancel"): "cancelled",
-}
-ACTIONS = {"ring"} | {action for _, action in NEXT}
-OPEN = {"pending", "redirect", "accepted"}
-
-
-DATABASE_NAME = "saig32.sqlite3"
+DATABASE_NAME = "saig32-restaurant.sqlite3"
 APPLICATION_ID = int.from_bytes(b"SA32", "big")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMA = Path(__file__).with_name("schema.sql")
+TABLES = ("calls", "shifts", "visits", "outings", "applications")
+ZONES = {"A08": "window", "B03": "inside"}
+STATIONS = tuple(ZONES.values())
+OTHER = {"window": "inside", "inside": "window"}
+OPEN = {"pending", "seen", "accepted"}
+REASONS = {"service", "question", "breakfast", "transport", "coffee"}
+QR_LIFETIME = 300
+SESSION_LIFETIME = 90 * 60
+STAFF_TIMEOUT = 15
+ESCALATE_AFTER = 30
+PRESENCE_TIMEOUT = 100
+
+
+class Invalid(Exception):
+    def __init__(self, message="bad_request", code=400):
+        super().__init__(message)
+        self.code = code
+
+
+def require(condition, message="bad_request", code=400):
+    if not condition:
+        raise Invalid(message, code)
+
+
+def fields(data, **rules):
+    require(type(data) is dict and set(data) == set(rules))
+    require(all(type(data[k]) is kind for k, kind in rules.items()))
 
 
 def initialize(database):
-    """Create only a fresh project database. Never reset an existing file."""
-    database = Path(database)
-    if database.is_symlink():
-        raise ValueError("数据库不能指向其他文件。请为 32 号使用独立的数据目录。")
-    fresh = not database.exists()
-    with closing(sqlite3.connect(database)) as conn:
+    path = Path(database)
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError("需要本单的独立数据库文件")
+    fresh = not path.exists()
+    with closing(sqlite3.connect(path)) as db:
         if fresh:
-            conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-        app_id = conn.execute("PRAGMA application_id").fetchone()[0]
-        version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if (app_id, version) != (APPLICATION_ID, SCHEMA_VERSION):
-            raise ValueError("数据库所属项目或版本不符。请用 --data-dir 指定新的独立目录。")
-        conn.execute("SELECT desk, ticket, state, team, updated FROM calls LIMIT 0")
+            db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID
+                or db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION):
+            raise ValueError("数据库项目或结构版本不符，请通过 --data-dir 选用新的独立目录")
+        for table in TABLES:
+            db.execute("SELECT * FROM " + table + " LIMIT 0")
+
+
+@contextmanager
+def transaction(database):
+    with closing(sqlite3.connect(database, timeout=4)) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("BEGIN IMMEDIATE")
+        yield db
+
+
+def identity(token):
+    require(type(token) is str and re.fullmatch(r"[A-Za-z0-9_-]{32}", token), "expired", 401)
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def midnight(timestamp):
+    # Wuhan time (UTC+8), independent of the visitor's phone time zone.
+    return (timestamp + 28800) // 86400 * 86400 - 28800
+
+
+class Passes:
+    """Opaque QR links. Table codes support multiple scans. Staff codes pair one device."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.codes = {}
+
+    def issue(self, target, now):
+        with self.lock:
+            item = self.codes.get(target)
+            if not item or now >= item[1]:
+                item = (secrets.token_urlsafe(18), now + QR_LIFETIME)
+                self.codes[target] = item
+            return item
+
+    def redeem(self, code, staff, now):
+        require(type(code) is str and re.fullmatch(r"[a-zA-Z0-9_-]{24}", code), "invalid_qr", 401)
+        with self.lock:
+            for target, item in list(self.codes.items()):
+                if bool(staff) != (target in STATIONS):
+                    continue
+                if secrets.compare_digest(item[0], code) and now < item[1]:
+                    if staff:
+                        del self.codes[target]
+                    return target
+        raise Invalid("invalid_qr", 401)
+
+
+def enter(db, passes, data, now):
+    fields(data, code=str, staff=bool)
+    target = passes.redeem(data["code"], data["staff"], now)
+    token = secrets.token_urlsafe(24)
+    member = identity(token)
+    if data["staff"]:
+        db.execute("INSERT OR REPLACE INTO shifts VALUES (?,?,?,?)",
+                   (target, member, now + 8 * 3600, 0))
+    else:
+        db.execute("INSERT INTO visits(member,desk,valid_until,heartbeat) VALUES(?,?,?,?)",
+                   (member, target, now + SESSION_LIFETIME, now))
+    return {"access": token, "target": target}
+
+
+def visitor(db, member, now, allow_late=False):
+    row = db.execute("SELECT * FROM visits WHERE member=?", (member,)).fetchone()
+    require(row and (allow_late or row["valid_until"] > now), "expired", 401)
+    return row
+
+
+def online(db, now):
+    return {r[0] for r in db.execute(
+        "SELECT station FROM shifts WHERE heartbeat>? AND valid_until>?", (now-STAFF_TIMEOUT, now))}
+
+
+def route_calls(db, now):
+    active = online(db, now)
+    rows = db.execute("SELECT * FROM calls WHERE state IN ('pending','seen','accepted')").fetchall()
+    for call in rows:
+        station, preferred = call["station"], ZONES[call["desk"]]
+        alternate = OTHER[preferred]
+        if station not in active:
+            # Give staff a moment to reconnect before reassigning an accepted ticket.
+            if call["state"] == "accepted" and now - call["changed"] < ESCALATE_AFTER:
+                continue
+            target = next((s for s in (preferred, alternate) if s in active), "waiting")
+        elif (station == preferred and call["state"] != "accepted"
+              and now - call["changed"] >= ESCALATE_AFTER and alternate in active):
+            target = alternate
+        else:
+            continue
+        if target != station:
+            db.execute("""UPDATE calls SET station=?,state='pending',changed=?,handoff=?
+                          WHERE ticket=?""", (target, now, int(target != preferred), call["ticket"]))
+
+
+def public_call(db, desk):
+    row = db.execute("SELECT ticket,state,station,reason,opened,changed,handoff FROM calls WHERE desk=?",
+                     (desk,)).fetchone()
+    return dict(row) if row else {"ticket": 0, "state": "idle", "station": "waiting"}
+
+
+def guest_call(db, desk, data, now):
+    fields(data, action=str, ticket=int, reason=str)
+    require(data["reason"] in REASONS)
+    current = public_call(db, desk)
+    if data["action"] == "ring" and current["state"] in OPEN:
+        return current
+    require(current["ticket"] == data["ticket"], "updated", 409)
+    if data["action"] == "ring":
+        preferred = ZONES[desk]
+        active = online(db, now)
+        station = next((s for s in (preferred, OTHER[preferred]) if s in active), "waiting")
+        db.execute("""INSERT OR REPLACE INTO calls(desk,state,station,reason,opened,changed,handoff)
+                      VALUES(?,'pending',?,?,?,?,?)""",
+                   (desk, station, data["reason"], now, now, int(station == OTHER[preferred])))
+    elif data["action"] == "cancel":
+        require(current["state"] in OPEN, "updated", 409)
+        db.execute("UPDATE calls SET state='cancelled',changed=? WHERE desk=?", (now, desk))
+    else:
+        raise Invalid()
+    return public_call(db, desk)
+
+
+def staff(db, member, data, now):
+    fields(data, action=str, ticket=int)
+    action, ticket = data["action"], data["ticket"]
+    require(action in ("start", "beat", "stop", "received", "accept", "arrive", "transfer"))
+    row = db.execute("SELECT * FROM shifts WHERE owner=? AND valid_until>?", (member, now)).fetchone()
+    require(row, "expired", 401)
+    seat = row["station"]
+    if action == "stop":
+        db.execute("UPDATE shifts SET heartbeat=0 WHERE station=?", (seat,))
+        route_calls(db, now)
+        return {"station": seat, "active": False, "online": len(online(db, now)), "tickets": []}
+    require(action == "start" or row["heartbeat"] > 0, "offline", 409)
+    db.execute("UPDATE shifts SET heartbeat=? WHERE station=?", (now, seat))
+    route_calls(db, now)
+    if action not in ("start", "beat"):
+        call = db.execute("SELECT * FROM calls WHERE ticket=? AND station=?", (ticket, seat)).fetchone()
+        require(call, "updated", 409)
+        before = call["state"]
+        if action == "transfer":
+            require(before in ("pending","seen") and OTHER[seat] in online(db, now), "no_colleague", 409)
+            db.execute("""UPDATE calls SET station=?,state='pending',handoff=1,changed=? WHERE ticket=?""",
+                       (OTHER[seat], now, ticket))
+        elif action == "received":
+            if before == "pending":
+                db.execute("UPDATE calls SET state='seen' WHERE ticket=?", (ticket,))
+        else:
+            state = {("pending","accept"): "accepted", ("seen","accept"): "accepted",
+                     ("accepted","arrive"): "arrived"}.get((before, action))
+            require(state, "updated", 409)
+            db.execute("UPDATE calls SET state=?,changed=? WHERE ticket=?", (state, now, ticket))
+    calls = db.execute("""SELECT * FROM calls WHERE station=? AND
+             (state IN ('pending','seen','accepted') OR changed>=?) ORDER BY ticket DESC""", (seat, now-180))
+    return {"station": seat, "active": True, "online": len(online(db, now)),
+            "tickets": [dict(x) for x in calls]}
 
 
 def desk_request(database, desk, change=None):
-    """Return current state on conflict. A stale staff action cannot touch a new ticket."""
-    if desk not in TEAMS:
-        return 404, {"error": "unknown desk"}
-    if change is not None and (
-        type(change) is not dict or set(change) != {"action", "ticket"}
-        or type(change["action"]) is not str or change["action"] not in ACTIONS
-        or type(change["ticket"]) is not int or change["ticket"] < 0
-    ):
-        return 400, {"error": "invalid request"}
-
-    with closing(sqlite3.connect(database)) as conn, conn:
-        if change is not None:
-            conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute("SELECT ticket, state, team FROM calls WHERE desk=?", (desk,)).fetchone()
-        ticket, state, team = row or (0, "idle", "")
-        current = dict(ticket=ticket, state=state, team=team)
-        if change is None:
-            return 200, current
-        action = change["action"]
-        if action == "ring" and state in OPEN:
-            return 200, current
-        if change["ticket"] != ticket:
-            return 409, current
-        if action == "ring":
-            ticket = conn.execute("SELECT COALESCE(MAX(ticket),0)+1 FROM calls").fetchone()[0]
-            state, team = "pending", TEAMS[desk]
-        else:
-            state = NEXT.get((state, action))
-            if state is None:
-                return 409, current
-            if action == "escalate":
-                team = "一楼机动组"
-        conn.execute("""
-            INSERT OR REPLACE INTO calls (desk, ticket, state, team)
-            VALUES (?, ?, ?, ?)
-        """, (desk, ticket, state, team))
-        return 200, dict(ticket=ticket, state=state, team=team)
+    """In-process fixture for distribution checks. HTTP callers cannot set a desk directly."""
+    require(desk in ZONES)
+    with transaction(database) as db:
+        if not change:
+            return 200, public_call(db, desk)
+        return 200, guest_call(db, desk, dict(change, reason="service"), int(time.time()))

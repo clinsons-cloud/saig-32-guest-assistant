@@ -1,41 +1,28 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="referrer" content="no-referrer">
-  <title>BANOV · 巴公房子住客助手 · 本地演练</title>
-  <link rel="icon" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="content.js"></script>
-  <script defer src="illustrations.js"></script>
-  <script defer src="app.js"></script>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>BANOV · 巴公房子</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/styles.css">
+<script defer src="/content.js"></script><script defer src="/illustrations.js"></script>
+<script defer src="/map.js"></script><script defer src="/travel.js"></script>
+<script defer src="/chat.js"></script><script defer src="/app.js"></script>
 </head>
 <body>
-<main id="preview" class="workspace">
-  <section class="sample" aria-label="住客端 · Guest view">
-  <div class="screen" id="phone">
-    <div class="brand"><div>BANOV<small>HANKOU　·　WUHAN</small></div><select aria-label="选择语言 · Language" id="langs"><option value="0">简体中文</option><option value="1">English</option><option value="2">Deutsch</option><option value="3">한국어</option><option value="4">粵語</option></select></div>
-    <div id="sketch" aria-live="polite"></div>
-    <nav id="tasks" class="tasks" aria-label="住客菜单"></nav>
-    <form id="ask" autocomplete="off" novalidate><span aria-hidden="true">✦</span><input id="prompt" type="search" autocomplete="off" spellcheck="false" maxlength="190" enterkeyhint="send" required><button type="submit" id="send"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
-    <div id="assistNote" role="note"></div>
+<div class="phone" id="phone">
+  <header id="head"></header>
+  <main id="view" tabindex="-1"></main>
+  <div id="dock">
+    <form id="ask" role="search" autocomplete="off" novalidate>
+      <button type="button" data-act="ask" id="person"></button>
+      <input type="text" autocomplete="off" spellcheck="false" autocorrect="off" id="prompt" maxlength="200" enterkeyhint="send">
+      <button type="submit" id="send"></button>
+    </form>
+    <nav id="tasks"></nav>
   </div>
-  </section>
-  <aside class="deck" aria-label="演练控制">
-    <div class="no">SAIG　/　32　 ·　本机演练</div>
-    <div class="between">
-      <h1>巴公房子住客助手</h1>
-      <button type="button" id="reset">回到首页</button>
-    </div>
-    <p class="note">选择语言，点一句试试。问题只在当前浏览器处理，请勿输入证件或个人信息</p>
-  <div id="examples"><button data-example="mix">我想看红砖老楼，喝杯无糖咖啡，再找个旅伴</button><button data-example="meal">早餐怎么点？我想拼车</button></div>
-  <div id="choices"><label for="spot">演练入口</label><select id="spot"><option value="0">餐厅窗边 · A08 桌</option><option value="1">一楼大堂 · B03 桌</option><option value="2">普通链接 · 无桌号</option></select></div>
-  <div class="panel" id="desk" aria-live="polite"></div>
-  <p class="note" id="guide"></p>
-    <p class="fine">演练使用虚构桌号与旅伴。不会通知酒店或拨出电话<br>资料截至 2026 年 12 月 19 日 · 明暗随系统</p>
-  </aside>
-</main>
-</body>
-</html>
+</div>
+<dialog id="sheet"><div class="sheet-inner" id="sheetBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

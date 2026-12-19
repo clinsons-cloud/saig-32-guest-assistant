@@ -1,0 +1,37 @@
+body{background:var(--paper);min-height:100vh;overflow:auto;height:auto}
+.operations{padding:18px 24px 45px;max-width:880px;margin:auto}
+[data-role=staff] .operations{max-width:520px}
+.ops-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px;color:var(--green)}
+#opMark .mark{width:30px}
+h1{margin:7px 0 10px}
+h2{font-size:19px;color:var(--green)}
+.metrics{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;margin:18px 0 24px;padding:16px;border-radius:15px;background:var(--pale);color:var(--green);gap:12px}
+.metrics span{font-size:13px;color:var(--muted);display:block;margin-bottom:7px}
+.metrics strong{font-size:19px;font-variant-numeric:tabular-nums}
+.opNav{display:flex;border-bottom:1px solid var(--line);gap:27px;margin:14px 0 18px}
+.opNav button{padding:9px 2px;border-bottom:3px solid transparent;color:var(--muted);font-size:15px;font-weight:600}
+.opNav .on{border-color:var(--green);color:var(--green)}
+.squares{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:19px}
+.codeCard,.work{background:var(--cream);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 12px var(--shadow);padding:20px}
+.codeCard{text-align:center}
+.code{width:100%;max-width:205px;max-height:205px;display:block;margin:14px auto;fill:#122b25;background:white;border-radius:8px}
+#events .muted{margin-top:8px}
+pre{padding:15px 18px;line-height:1.72;min-height:140px;background:#102a23;color:#e9f5da;font-size:15px;font-family:ui-monospace,Consolas,monospace;border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+footer{font-size:13px;line-height:1.55;color:var(--muted);margin:23px 0}
+#opNote:not(:empty){color:var(--accent);font-weight:650;border:1px solid var(--accent);padding:12px;border-radius:10px}
+.empty{display:grid;justify-items:center;gap:18px;background:var(--pale);color:var(--green);border-radius:21px;padding:48px 0}
+#station{padding:7px 0 19px}
+.work{margin:0 0 13px}
+.work.attention{border-top:4px solid var(--accent)}
+.work h2{font-family:Georgia,'Songti SC',serif;font-size:36px;margin:13px 0}
+.work p{font-size:15px}
+.work .inline,.work>.action{margin-top:22px}
+#station strong{font-size:16px;color:var(--green)}
+@media(max-width:570px){
+  .operations{padding:14px 17px 36px}
+  .metrics{grid-template-columns:1.45fr 1fr}
+  .squares{grid-template-columns:1fr}
+  .opNav{gap:16px}
+  .opNav button{font-size:14px}
+  pre{font-size:13px}
+}
