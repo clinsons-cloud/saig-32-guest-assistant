@@ -41,9 +41,9 @@ async function refreshHost(){
   if(lock||document.hidden)return;lock=true;
   try{
     const info=await request('host');
-    $('#generalCode').hidden=!info.scan;
-    $('#scope').textContent=!info.scan?'仅本机 · 点卡片打开对应页面，手机请用同网扫码入口。':
-      info.base.startsWith('https://')?'已配置住客域名，须先用外网复验。员工仅在本机配对。':'手机与本机连同一可信局域网。普通住客扫通用码，到桌服务扫对应桌牌。';
+    $('#generalCode').hidden=!info.scan||info.base.startsWith('https://');
+    $('#scope').textContent=!info.scan?'下方桌位仅供本机演示。打印固定住客码请用右上角「员工工具」。':
+      info.base.startsWith('https://')?'右上角「员工工具」可打印固定住客码。员工仅在本机配对。':'下方餐桌码仅限同一可信局域网，5 分钟轮换。请从右上角「员工工具」打印固定住客码。';
     $('#onlineCount').textContent=info.online.length+' 人在线'+(info.online.length?' · '+info.online.map(x=>labels[x]).join(' / '):'');
     $('#modelName').textContent=info.agent.model||'本地资料';
     $('#modelHits').textContent=info.agent.counts.model||0;

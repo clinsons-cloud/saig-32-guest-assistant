@@ -5,6 +5,13 @@
 web/ 提供 HTML、CSS、原生 JavaScript，serve.py 启动 HTTP 服务。
 backend/ 处理问答、派单与结伴，knowledge/ 保存五语资料及出处。
 
+## 电脑菜单与打印复验
+
+- 在正常电脑浏览器打开住客首页。右上角 Tools · 工具 → Guest QR code · 顾客扫码。服务台和员工页为「员工工具」。不需要登录后台或另外维护网址。关闭弹窗后原来的页面与输入仍在。
+- 弹窗选择四张桌卡或一张对折立牌，点击打印。按 A4 纵向、单面、原始比例预览。核对每种版式只出一页，所有图码均指向同一个固定的 /guest 网址，不带桌号、片段、票据或演练参数。打印区不含员工卡片、底层界面或日志。首批印刷前用实体手机检查。
+- 公网使用经确认的 --public-origin 和 --public-prefix 生成固定码。本机和同网预览统一使用 serve.py 的 PUBLISHED_BASE，对应本站 https://saig.lantian.online/32 。更换门店部署时核对这个值。顾客图码 /journey/guest-card.svg 只由受信配置生成，不取请求头和页面网址。服务台原有 /scan 保留作同网测试，二者用途不同。
+- 旧版服务升级后须重启本单进程以加载资源清单。保持原数据目录。核对 /journey/desktop.js、/journey/desktop.css 与 /journey/guest-card.svg 返回 200。手机模式不显示此下拉菜单。禁止向公网开放员工与管理端口。
+
 ## 住客与扫码
 
 - 住客入口为 /guest，默认英语，简中审阅用 /guest?lang=zh。通用住客码固定指向 /guest，不附桌位或票据。/guest/table 专供短时桌牌，需现场打开本机 /host 生成。桌牌和员工权限分开。
@@ -24,7 +31,7 @@ backend/ 处理问答、派单与结伴，knowledge/ 保存五语资料及出处
 ./deploy.sh --port 8732 --public-origin https://saig.lantian.online --public-prefix /32 --guest-port 18732 --data-dir /var/lib/saig32
 ```
 
-1. 入口域名须为人工确认的 HTTPS 站点。域名参数不含路径、查询串、端口或凭据。子路径只允许一级，如 /32。站点位于根路径时省略 --public-prefix。二维码只使用启动参数。
+1. 入口域名须为人工确认的 HTTPS 站点。域名参数不含路径、查询串、端口或凭据。子路径只允许一级，如 /32。站点位于根路径时省略 --public-prefix。正式站点的二维码只使用启动参数。
 2. 本机 HTTPS 代理仅把 /32/ 下的请求转到 http://127.0.0.1:18732/ ，去除 /32 前缀，传递正确的 Host 并保留 Origin。配置请求速率、连接数和正文上限。不可转发管理端口 8732，不开放源码目录。员工、服务台、演练和制码均不走公网。不要用公网演示真实住客业务。
 3. 使用经核验的 Git 快照。每个版本单独解压到以 40 位提交号命名的目录。通过 current 软链接加载，数据目录与程序分离。仅由服务管理器从服务端私有环境文件加载模型配置。程序目录没有 .env 时才读环境变量。可用 --offline 禁止模型调用。
 4. 在服务器本机读取 http://127.0.0.1:8732/guest-qr.svg ，核对解码值恰为 https://saig.lantian.online/32/guest 。从外网访问后检查 X-SAIG32-Revision 与发布提交一致。核对英文首页、切换语言、问答、地图、联系前台。验证 /32/ 下的 host、staff、api/codes、api/host、api/staff、scan、演练脚本和私有文件均不可访问。

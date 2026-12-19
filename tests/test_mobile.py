@@ -124,6 +124,34 @@ class Mobile(unittest.TestCase):
             self.assertEqual(read_key(None),"")
             self.assertEqual(read_key(Path(folder)/".env"),"unit-test-placeholder")
 
+    def test_printed_code_never_depends_on_local_or_table_context(self):
+        from serve import CARD_SVG, PUBLISHED_BASE
+        self.start(False)
+        expected = scan_svg("https://saig.lantian.online/32/guest")
+        self.assertEqual(PUBLISHED_BASE, "https://saig.lantian.online/32")
+        self.assertEqual(self.request(CARD_SVG+"?lang=de&demo=1", local=True,
+                         headers={"X-Forwarded-Host":"elsewhere.invalid"}), expected)
+        for route in ["/", "/guest", "/host", "/staff"]:
+            self.assertIn(b'/journey/desktop.js', self.request(route, local=True))
+        self.request("/guest-qr.svg", local=True, status=404)
+
+    def test_desktop_card_uses_configured_prefix_with_no_management_access(self):
+        from serve import CARD_SVG
+        self.start(prefix="/32")
+        expected = scan_svg("https://stay.example.org/32/guest")
+        for local in [True, False]:
+            self.assertEqual(self.request(CARD_SVG, local=local), expected)
+        for page in ["/", "/guest"]:
+            html=self.request(page)
+            self.assertIn(b'/32/journey/desktop.js',html)
+            self.assertIn(b'/32/journey/desktop.css',html)
+        for path in ["/journey/desktop.js", "/journey/desktop.css"]:
+            data=self.request(path)
+            for private in [b"/api/host", b"/api/codes", b"/api/staff", b"/scan", b"#pass="]:
+                self.assertNotIn(private,data)
+        for path in ["/staff", "/host", "/scan", "/guest-qr.svg", "/api/scan", "/api/codes"]:
+            self.request(path,status=404)
+
     def test_network_options(self):
         self.assertEqual(str(private_interface("192.168.4.9").network),"192.168.4.0/24")
         self.assertEqual(str(private_interface("10.8.0.9/28").network),"10.8.0.0/28")

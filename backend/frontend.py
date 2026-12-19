@@ -9,6 +9,8 @@ JOURNEY = (
     "customs.jpg",
     "d.css",
     "design.css",
+    "desktop.css",
+    "desktop.js",
     "dome.jpg",
     "home.html",
     "labels.js",

@@ -30,6 +30,10 @@ MIME = {"html":"text/html","js":"text/javascript","css":"text/css","svg":"image/
         "json":"application/json"}
 MIME.update(jpg="image/jpeg",mp3="audio/mpeg",txt="text/plain")
 GUEST_PATH = "/guest"
+# The printed sign can outlive a local shift, Wi-Fi session or table token.
+# Local previews also print the permanent, verified guest URL for this property.
+PUBLISHED_BASE = "https://saig.lantian.online/32"
+CARD_SVG = "/journey/guest-card.svg"
 GUEST_PAGES = {"/", GUEST_PATH, GUEST_PATH+"/", GUEST_PATH+"/table"}
 STATIC = {**{path:"journey/home.html" for path in GUEST_PAGES},
           "/index.html":"journey/home.html", "/classic":"index.html",
@@ -37,7 +41,7 @@ STATIC = {**{path:"journey/home.html" for path in GUEST_PAGES},
           **{"/journey/"+name:"journey/"+name for name in JOURNEY}, "/staff":"staff.html","/host":"host.html",
           **{"/"+name:name for name in ASSETS}}
 # The second socket never serves the host, staff, rehearsal, QR tools or legacy app.
-GUEST_GET = GUEST_PAGES | {"/api/book", "/content.js", "/chat.js", "/favicon.svg"} | {
+GUEST_GET = GUEST_PAGES | {CARD_SVG, "/api/book", "/content.js", "/chat.js", "/favicon.svg"} | {
     "/journey/"+name for name in JOURNEY if name not in {"rehearsal.js", "home.html"}
 }
 GUEST_POST = {"/api/ask", "/api/enter", "/api/guest"}
@@ -89,6 +93,7 @@ class Restaurant:
             self.team = posts(db)
         self.database = database
         self.guest_base = base
+        self.card_url = (base if base.startswith("https://") else PUBLISHED_BASE) + GUEST_PATH
         self.prefix = urlsplit(base).path
         self.guest_origin = base.removesuffix(self.prefix)
         self.local_base = local_base or base
@@ -214,6 +219,9 @@ class Handler(BaseHTTPRequestHandler):
             require(host in ("127.0.0.1:"+str(port), "localhost:"+str(port)), "host", 403)
             origin = "http://" + host
         require(self.headers.get("Origin", origin) == origin, "origin", 403)
+        if self.command=="GET" and path==CARD_SVG:
+            # Never encode the request, a short-lived invite or the staff endpoint.
+            return self.reply(200, scan_svg(app.card_url), MIME["svg"])
         if self.command=="GET" and path=="/guest-qr.svg":
             require(app.scan_url, "missing", 404)
             return self.reply(200, scan_svg(app.scan_url), MIME["svg"])
