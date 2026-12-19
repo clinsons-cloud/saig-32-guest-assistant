@@ -8,7 +8,7 @@ import re
 import sqlite3
 from urllib.parse import urlsplit
 
-from backend.service import desk_request, initialize
+from backend.service import DATABASE_NAME, desk_request, initialize
 
 ROOT = Path(__file__).resolve().parent
 STATIC = {
@@ -85,8 +85,11 @@ def main():
     os.umask(0o077)
     args.data_dir.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
-        server.database = args.data_dir / "rehearsal.sqlite3"
-        initialize(server.database)
+        server.database = args.data_dir / DATABASE_NAME
+        try:
+            initialize(server.database)
+        except (ValueError, sqlite3.Error) as exc:
+            raise SystemExit(f"32 号数据库不可用。{exc}") from exc
         print(f"http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()

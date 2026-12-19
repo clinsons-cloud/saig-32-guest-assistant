@@ -86,7 +86,8 @@ class Rehearsal(unittest.TestCase):
         for name in ("", "app.js", "content.js", "illustrations.js", "styles.css", "favicon.svg"):
             with local.open(self.url + name, timeout=4) as page:
                 self.assertTrue(page.read())
-        for name in (".env", "data/rehearsal.sqlite3", "serve.py", "backend/service.py", ".git/config"):
+        for name in (".env", ".env.example", "data/saig32.sqlite3", "data/rehearsal.sqlite3",
+                     "backend/schema.sql", "serve.py", "backend/service.py", ".git/config"):
             with self.assertRaises(HTTPError) as failure:
                 local.open(self.url + name, timeout=4)
             with failure.exception as response:

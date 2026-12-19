@@ -1,6 +1,7 @@
 """Local rehearsal. Persist only the current ticket per demonstration table."""
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 TEAMS = {"A08": "餐厅窗边组", "B03": "一楼大堂组"}
 NEXT = {
@@ -16,17 +17,26 @@ ACTIONS = {"ring"} | {action for _, action in NEXT}
 OPEN = {"pending", "redirect", "accepted"}
 
 
+DATABASE_NAME = "saig32.sqlite3"
+APPLICATION_ID = int.from_bytes(b"SA32", "big")
+SCHEMA_VERSION = 1
+SCHEMA = Path(__file__).with_name("schema.sql")
+
+
 def initialize(database):
-    with closing(sqlite3.connect(database)) as conn, conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS calls (
-                desk TEXT PRIMARY KEY CHECK(desk IN ('A08','B03')),
-                ticket INTEGER NOT NULL,
-                state TEXT NOT NULL,
-                team TEXT NOT NULL,
-                updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
+    """Create only a fresh project database. Never reset an existing file."""
+    database = Path(database)
+    if database.is_symlink():
+        raise ValueError("数据库不能指向其他文件。请为 32 号使用独立的数据目录。")
+    fresh = not database.exists()
+    with closing(sqlite3.connect(database)) as conn:
+        if fresh:
+            conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+        app_id = conn.execute("PRAGMA application_id").fetchone()[0]
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if (app_id, version) != (APPLICATION_ID, SCHEMA_VERSION):
+            raise ValueError("数据库所属项目或版本不符。请用 --data-dir 指定新的独立目录。")
+        conn.execute("SELECT desk, ticket, state, team, updated FROM calls LIMIT 0")
 
 
 def desk_request(database, desk, change=None):
