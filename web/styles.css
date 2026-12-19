@@ -162,13 +162,16 @@ details[open]>summary svg{transform:rotate(180deg)}
 .routeInk,.routeRim{fill:none;stroke-width:4.5;stroke:var(--fill);stroke-linecap:round;stroke-linejoin:round}
 .routeRim{stroke-width:8;stroke:var(--cream)}
 .routeInk .cross{stroke:var(--accent);stroke-width:3}
-.mapPin{width:27px;height:27px;transform:translate(-50%,-50%);position:absolute;border-radius:50%;color:var(--on);background:var(--fill);font-weight:700;font-size:13px;display:grid;place-items:center;box-shadow:0 2px 5px #0003;border:2px solid var(--cream)}
-.mapPin:after{position:absolute;content:"";inset:-5px}
-.mapPin:active{transform:translate(-50%,-50%) scale(1.1)}
-.mapPin:first-of-type{background:#ab522c;color:#fffaf2}
-.map-note{position:absolute;top:5px;left:6px;pointer-events:none;font-size:10px;background:var(--cream);color:var(--muted);padding:3px 7px;border-radius:8px;z-index:-1}
-.credit{font-size:10px;padding:4px 0 3px;text-align:right;color:var(--muted)}
-.credit a{color:inherit}
+.mapPin{width:24.42%;height:19.28%;transform:translate(-50%,-50%);position:absolute;border-radius:32px;color:var(--green);background:var(--cream);font-weight:700;font-size:11px;display:flex;align-items:center;box-shadow:0 1px 5px #0003}
+.mapPin.before{flex-direction:row-reverse}
+.mapPin b{display:grid;place-items:center;border-radius:50%;height:87%;aspect-ratio:1;color:var(--on);background:var(--fill);margin-inline:2.4%}
+.mapPin time{flex:1;font-variant-numeric:tabular-nums;padding-right:4%;font-size:clamp(10px,2.9vw,13px)}
+.mapPin.before time{padding:0 0 0 4%}
+.mapPin:after{position:absolute;content:"";inset:-3px 0}
+.mapPin:active{transform:translate(-50%,-50%) scale(1.04)}
+.mapPin:first-of-type b{background:#ab522c;color:#fffaf2}
+.credit{font-size:10px;padding:4px 0 3px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.credit a{color:inherit;flex-shrink:0}
 .station{display:grid;align-items:center;gap:9px;grid-template-columns:44px 21px minmax(0,1fr) 44px 13px;font-weight:560;text-align:left;width:100%;min-height:49px;position:relative}
 .station time{font-size:14px;font-variant-numeric:tabular-nums;color:var(--green);font-weight:680}
 .number{width:21px;height:21px;display:grid;place-items:center;color:var(--on);background:var(--fill);border-radius:50%;font-size:12px;font-weight:700;position:relative}
@@ -253,3 +256,27 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .review{display:flex;align-items:center;justify-content:center;gap:9px;background:var(--fill);color:var(--on);padding:10px;width:100%;border-radius:14px;margin-bottom:12px;font-weight:600}
 #tasks button{min-height:50px}
 @media(max-width:364px){.plan{padding:11px}.travelFilters .chip{padding:6px 9px;font-size:12px}}
+
+@media(max-height:750px) and (min-height:526px){
+ #head{min-height:52px;padding-block:6px}
+ #ask{min-height:46px;margin-bottom:6px;padding-block:3px}
+ #dock{padding-top:4px}
+ #view:has(.panorama){padding-bottom:3px}
+ .panorama{height:25dvh;max-height:190px;min-height:125px}
+ .panolabel{left:15px;bottom:12px;max-width:calc(100% - 64px)}
+ .panolabel .overline{letter-spacing:0;font-size:11px}
+ .walkway{margin-top:5px}
+ .stop{min-height:72px;padding-block:1px;gap:5%}
+ .label{gap:2px;padding-block:0}
+ .label small{font-size:12px}
+ .oval{max-width:19dvh}
+}
+@media(max-height:624px) and (min-height:526px){
+ .mini-index{display:none}.stop{min-height:62px}
+ .label strong,:lang(de) .label strong{font-size:17px}
+ .label small{font-size:11px}
+ .panorama{height:23dvh}
+ .oval{max-width:17.5dvh}.walkway{margin-top:3px}
+ .seal{width:28px;height:28px}
+ .panolabel strong{font-size:19px}
+}
